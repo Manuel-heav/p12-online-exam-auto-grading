@@ -51,7 +51,7 @@ page([
     Spacer(1,10*mm),
     P("A six-component classroom system for creating objective questions, scheduling timed exams, autosaving student answers, grading submissions, sending result notifications, and analyzing performance."),
     Spacer(1,10*mm),
-    table(["Project brief", "Submission"], [["Team size: five students", "18 December 2026"], ["Version", "1.0 demonstration draft"], ["Data", "Synthetic and anonymised only"]], [83*mm,83*mm]),
+    table(["Project brief", "Submission"], [["Team size: five students", "18 December 2026"], ["Version", "1.1 team review"], ["Data", "Synthetic and anonymised only"]], [83*mm,83*mm]),
     Spacer(1,11*mm),
     P("Team: Bemnet; Amanuel Melkamu; Alazar Zemene; Alan Sultan; Amanuael Kebede. Repository: github.com/Manuel-heav/p12-online-exam-auto-grading. The shared Colab link should be added after the notebook is run.", "CaptionP12"),
     P("AI assistance disclosure: OpenAI Codex helped draft code, tests, diagrams and this report. Each member must review, revise and explain their owned work, as required by the assignment.", "CaptionP12")
@@ -176,7 +176,7 @@ page(title(8,"Synthetic data analysis and outputs") + [
         ["Overall mean score", "68.4%", "Arithmetic mean of synthetic attempt percentages"],
         ["Overall pass rate", "89.0%", "Synthetic attempts with at least 5/10 correct"],
         ["Lowest mean exam", "Interfaces", "Lowest among the five generated exam means"]], [50*mm,33*mm,83*mm]),
-    P("The generated files include <font face='Courier'>synthetic_results.csv</font>, <font face='Courier'>synthetic_question_outcomes.csv</font>, <font face='Courier'>scores_by_exam.csv</font>, <font face='Courier'>difficulty_by_question.csv</font>, <font face='Courier'>submissions_by_day.csv</font> and <font face='Courier'>analysis_dashboard.xlsx</font>. They provide inspectable tool evidence in the repository."),
+    P("The generated files include <font face='Courier'>synthetic_results.csv</font>, <font face='Courier'>synthetic_question_outcomes.csv</font>, <font face='Courier'>scores_by_exam.csv</font>, <font face='Courier'>difficulty_by_question.csv</font>, <font face='Courier'>submissions_by_day.csv</font>, <font face='Courier'>score_distribution.csv</font> and <font face='Courier'>analysis_dashboard.xlsx</font>. The four score bands match the live instructor report. They provide inspectable tool evidence in the repository."),
     P("Interpretation limits", "SubP12"),
     P("These numbers demonstrate calculations only. They cannot be used to infer student ability, exam quality or real pass rates. A question success rate based on 20 responses is especially sensitive to chance and needs instructor review."),
     P("Connection to the live system", "SubP12"),

@@ -57,9 +57,9 @@ Each package contains service or substantial UI behavior, contract work, tests, 
 
 **Branch:** `amanuael/reports-analytics`. **Files:** `services/reports.py`, `web/reports.js`, `web/reports.css`, `analysis/`, report contract and tests. **Endpoints:** `GET /api/reports/results`, `/summary`, `/export.pdf`.
 
-- The branch has genuine commits for filtered report endpoints and the analytics dashboard. Review exam/date filters, invalid date order, score bands, topic and question analysis, role scoping and filtered PDF. Check instructor/student and narrow-screen views.
+- The branch has genuine commits for filtered report endpoints, the analytics dashboard, and a synthetic score-distribution output aligned with the live report. Review exam/date filters, invalid date order, score bands, topic and question analysis, role scoping and filtered PDF. Check instructor/student and narrow-screen views.
 - Run `node --check web/reports.js`, the test suite and `python3 analysis/analyze.py`. Inspect `artifacts/`. Upload `analysis/online_exam_analysis.ipynb` to Colab with your Google account, run all cells and add the share link to README. Do not claim the cloud step until done.
-- Demo filters, chart, question analysis, PDF and synthetic data. Existing commits: `feat(reports): filter results and explain score distribution`; `feat(web): add filtered analytics dashboard and PDF export`.
+- Demo filters, chart, question analysis, PDF and synthetic data. Existing commits: `feat(reports): filter results and explain score distribution`; `feat(web): add filtered analytics dashboard and PDF export`; `feat(analysis): align synthetic score bands with live reports`.
 
 ## Submission checklist
 
