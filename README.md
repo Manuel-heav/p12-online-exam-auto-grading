@@ -13,6 +13,8 @@ Private team repository: [Manuel-heav/p12-online-exam-auto-grading](https://gith
 5. Sign in with the instructor credentials from `.env`. Create two or more questions and an exam whose start time is now and whose end time is later. Sign out, register a student, start the exam, answer it, and submit. Sign back in as instructor to inspect results.
 6. Stop with `docker compose down`. Use `docker compose down -v` only when you intentionally want to erase demo data.
 
+For a prepared presentation dataset, run `python3 scripts/seed_demo.py` after step 3. It creates one open four-question exam and two synthetic results (one pass, one fail). It is safe to rerun because it checks whether that demo exam already exists.
+
 The example instructor account is for local demonstrations only. Do not deploy this version to a public server without HTTPS, stronger account provisioning, secret management, and an audit log. Only synthetic or anonymised data should be entered.
 
 ## Components and contracts

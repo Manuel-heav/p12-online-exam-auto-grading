@@ -96,4 +96,8 @@ def verify_endpoint(authorization: str = Header(default="")):
     if not authorization.startswith("Bearer "):
         raise HTTPException(401, "Bearer token required")
     payload = verify(authorization[7:])
-    return {key: payload[key] for key in ("id", "name", "email", "role")}
+    with connect("auth") as db:
+        row = db.execute("SELECT id,name,email,role FROM users WHERE id=?", (payload["id"],)).fetchone()
+    if not row or row["email"] != payload["email"] or row["role"] != payload["role"]:
+        raise HTTPException(401, "Invalid or expired token")
+    return dict(row)

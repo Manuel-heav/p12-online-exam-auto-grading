@@ -21,6 +21,9 @@ def test_passwords_and_tokens(monkeypatch, tmp_path):
         token = client.post("/login", json={"email": "student@example.test", "password": "password123"}).json()["access_token"]
         assert client.get("/verify", headers={"Authorization": f"Bearer {token}"}).json()["role"] == "student"
         assert client.get("/verify", headers={"Authorization": f"Bearer {token}tampered"}).status_code == 401
+        with auth.connect("auth") as db:
+            db.execute("DELETE FROM users WHERE email=?", ("student@example.test",))
+        assert client.get("/verify", headers={"Authorization": f"Bearer {token}"}).status_code == 401
 
 
 def test_grading_rules():
