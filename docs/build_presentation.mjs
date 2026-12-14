@@ -29,7 +29,7 @@ function notes(s,cue,sources='Source: supplied SWEG5107 assignment PDF, pages 1-
  rect(s,930,153,250,334,C.white,16);rect(s,960,198,177,15,C.pale,4);rect(s,960,239,157,10,'#CFD8EE',4);rect(s,960,272,175,10,'#CFD8EE',4);
  for(let i=0;i<3;i++){rect(s,960,324+i*40,18,18,C.pale,9);rect(s,992,329+i*40,124,8,'#CFD8EE',4)}
  rect(s,1060,432,84,35,C.green,17);txt(s,'✓',1084,435,40,27,18,C.white,true);
- notes(s,'Introduce the course brief and the four required P12 features. The team names will be inserted by the students.');
+ notes(s,'Introduce the course brief, the four required P12 features, and the five named team members.');
 }
 // 2 scope
 {
@@ -98,9 +98,9 @@ function notes(s,cue,sources='Source: supplied SWEG5107 assignment PDF, pages 1-
 // 10 handoff
 {
  const s=base('Five members should make five genuine component contributions','Each student owns code, a test or contract change, and a presentation segment.',10);
- const rows=[['1','Authentication and roles'],['2','Question Bank'],['3','Exam schedule and autosave'],['4','Grading and notifications'],['5','Reports and Python analysis']];
+ const rows=[['1','Bemnet · Authentication and roles'],['2','Amanuel Melkamu · Question Bank'],['3','Alazar Zemene · Exam and autosave'],['4','Alan Sultan · Grading and notifications'],['5','Amanuael Kebede · Reports and analysis']];
  rows.forEach((r,i)=>{const y=210+i*77;rect(s,70,y,1138,61,i%2?C.white:C.soft,8);rect(s,84,y+10,42,42,C.pale,21);txt(s,r[0],96,y+18,18,25,15,C.blue,true,'center');txt(s,r[1],152,y+12,800,36,19,C.navy,true)});
- notes(s,'All five: state what each student personally revised and committed. Do not claim the AI-assisted draft as a student-authored contribution. Add names, GitHub PRs and the shared Colab link before submission.','Source: supplied assignment PDF page 13; docs/contributions.md.');
+ notes(s,'All five: state what each student personally revised and committed. Do not claim the AI-assisted draft as a student-authored contribution. Add final GitHub PRs and the shared Colab link before submission.','Source: supplied assignment PDF page 13; docs/contributions.md.');
 }
 
 const candidate=path.join(OUT,'candidate.pptx');

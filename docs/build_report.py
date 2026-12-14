@@ -53,7 +53,7 @@ page([
     Spacer(1,10*mm),
     table(["Project brief", "Submission"], [["Team size: five students", "18 December 2026"], ["Version", "1.0 demonstration draft"], ["Data", "Synthetic and anonymised only"]], [83*mm,83*mm]),
     Spacer(1,11*mm),
-    P("Team details and GitHub/Colab links should be filled in by the five members before submission.", "CaptionP12"),
+    P("Team: Bemnet; Amanuel Melkamu; Alazar Zemene; Alan Sultan; Amanuael Kebede. Repository: github.com/Manuel-heav/p12-online-exam-auto-grading. The shared Colab link should be added after the notebook is run.", "CaptionP12"),
     P("AI assistance disclosure: OpenAI Codex helped draft code, tests, diagrams and this report. Each member must review, revise and explain their owned work, as required by the assignment.", "CaptionP12")
 ])
 
@@ -184,10 +184,10 @@ page(title(8,"Synthetic data analysis and outputs") + [
 ])
 
 page(title(9,"Team ownership, schedule and references") + [
-    P("Five members each own at least one component and a reviewable pull request. Member 1: authentication and role tests. Member 2: question bank and item editing/filtering. Member 3: exam scheduler, autosave and timer edge cases. Member 4: grading, notification controls and retry tests. Member 5: reports, PDF and Python analysis. All members review the common architecture and present their own work."),
+    P("Bemnet owns authentication and role tests. Amanuel Melkamu owns question bank editing and filtering. Alazar Zemene owns exam scheduling, autosave and deadlines. Alan Sultan owns grading and notification controls. Amanuael Kebede owns reports, PDF export and Python analysis. Each member owns a reviewable pull request and presentation segment."),
     P("A transparent bootstrap commit may identify this AI-assisted draft. It does not count as a student's contribution. Every later commit must reflect actual member review and changes from their own account. Exact branch, commit and PR guidance is in <font face='Courier'>docs/contributions.md</font>."),
     P("Remaining team actions before submission", "SubP12"),
-    bullets(["Add the five actual names, GitHub handles, repository link and Colab link.",
+    bullets(["Add final pull request links, GitHub Actions evidence and the shared Colab link.",
              "Have each member revise, test and commit their component; obtain peer review on pull requests.",
              "Capture one real GitHub Actions run and rehearse the 15-minute live demo."]),
     P("References and reuse citations", "SubP12"),
