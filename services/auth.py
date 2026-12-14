@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import time
 
@@ -66,14 +67,26 @@ def startup():
     setup()
 
 
+def validate_registration(data: Register):
+    name = " ".join(data.name.split())
+    email = data.email.strip().lower()
+    if len(name) < 2:
+        raise HTTPException(422, "Enter a full name")
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        raise HTTPException(422, "Enter a valid email address")
+    if len(data.password) > 128:
+        raise HTTPException(422, "Password must be at most 128 characters")
+    return name, email
+
+
 @app.post("/register", status_code=201)
 def register(data: Register):
-    email = data.email.strip().lower()
+    name, email = validate_registration(data)
     salt, digest = hash_password(data.password)
     with connect("auth") as db:
         try:
             cursor = db.execute("INSERT INTO users(name,email,salt,password_hash,role) VALUES(?,?,?,?,?)",
-                                (data.name.strip(), email, salt, digest, "student"))
+                                (name, email, salt, digest, "student"))
         except Exception as exc:
             if "UNIQUE" in str(exc):
                 raise HTTPException(409, "Email already registered")
