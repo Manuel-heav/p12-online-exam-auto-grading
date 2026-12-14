@@ -23,7 +23,7 @@ Each package contains service or substantial UI behavior, contract work, tests, 
 
 ## Bemnet: Authentication and roles
 
-**Branch:** `bemnet/auth-roles`. **Files:** `services/auth.py`, `shared/security.py`, login/registration view in `web/app.js`, `contracts/auth.openapi.json`, auth tests. **Endpoints:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/verify`.
+**Branch:** `bemnet/auth-roles`. **Files:** `services/auth.py`, shared authentication checks in `shared/core.py`, login/registration view in `web/app.js`, `contracts/auth.openapi.json`, auth tests. **Endpoints:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/verify`.
 
 - Improve duplicate-email, weak-password and malformed-input validation; keep public registration student-only. Show clear UI errors and loading state.
 - Test invalid credentials, duplicate accounts, a tampered/expired token, and a student attempting an instructor-only action. Regenerate the contract if schemas change.
