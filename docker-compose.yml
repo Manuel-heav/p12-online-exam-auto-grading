@@ -1,0 +1,63 @@
+name: p12-online-exam
+x-service-base: &service-base
+  restart: unless-stopped
+  environment: &common-env
+    DATA_DIR: /data
+    SERVICE_KEY: ${SERVICE_KEY:?Set SERVICE_KEY in .env}
+    TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
+    AUTH_URL: http://auth:8000
+    BANK_URL: http://bank:8000
+    GRADING_URL: http://grading:8000
+    REPORTS_URL: http://reports:8000
+    NOTIFICATIONS_URL: http://notifications:8000
+services:
+  auth:
+    <<: *service-base
+    build: {context: ., args: {SERVICE: auth}}
+    environment:
+      <<: *common-env
+      DEMO_INSTRUCTOR_EMAIL: ${DEMO_INSTRUCTOR_EMAIL:-instructor@example.test}
+      DEMO_INSTRUCTOR_PASSWORD: ${DEMO_INSTRUCTOR_PASSWORD:-Teacher123!}
+    volumes: [auth_data:/data]
+  bank:
+    <<: *service-base
+    build: {context: ., args: {SERVICE: bank}}
+    environment: *common-env
+    depends_on: [auth]
+    volumes: [bank_data:/data]
+  grading:
+    <<: *service-base
+    build: {context: ., args: {SERVICE: grading}}
+    environment: *common-env
+    depends_on: [bank]
+  exam:
+    <<: *service-base
+    build: {context: ., args: {SERVICE: exam}}
+    environment: *common-env
+    depends_on: [auth, bank, grading, reports, notifications]
+    volumes: [exam_data:/data]
+  notifications:
+    <<: *service-base
+    build: {context: ., args: {SERVICE: notifications}}
+    environment: *common-env
+    depends_on: [auth]
+    volumes: [notification_data:/data]
+  reports:
+    <<: *service-base
+    build: {context: ., args: {SERVICE: reports}}
+    environment: *common-env
+    depends_on: [auth]
+    volumes: [report_data:/data]
+  web:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [auth, bank, exam, grading, notifications, reports]
+volumes:
+  auth_data:
+  bank_data:
+  exam_data:
+  notification_data:
+  report_data:

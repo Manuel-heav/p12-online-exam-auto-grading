@@ -1,0 +1,54 @@
+@startuml
+title P12 Online Exam - UML component interfaces
+skinparam componentStyle uml2
+skinparam shadowing false
+
+actor Instructor
+actor Student
+component "Web UI\n(Nginx)" as UI
+component "Authentication" as Auth
+component "Question Bank" as Bank
+component "Exam Scheduler\n& Attempts" as Exam
+component "Auto-Grading" as Grade
+component "Notifications" as Notice
+component "Report Management" as Report
+database "Auth DB" as AuthDB
+database "Bank DB" as BankDB
+database "Exam DB" as ExamDB
+database "Notification DB" as NoticeDB
+database "Report DB" as ReportDB
+
+() "IAuth" as IAuth
+() "IQuestions" as IQuestions
+() "IExams" as IExams
+() "IGrade" as IGrade
+() "INotify" as INotify
+() "IReports" as IReports
+
+Instructor --> UI
+Student --> UI
+UI ..> IAuth
+UI ..> IQuestions
+UI ..> IExams
+UI ..> INotify
+UI ..> IReports
+Auth - IAuth
+Bank - IQuestions
+Exam - IExams
+Grade - IGrade
+Notice - INotify
+Report - IReports
+Exam ..> IQuestions : fetch keys internally
+Exam ..> IGrade : grade answers
+Exam ..> INotify : result event
+Exam ..> IReports : result event
+Bank ..> IAuth : verify role
+Exam ..> IAuth : verify role
+Notice ..> IAuth : verify role
+Report ..> IAuth : verify role
+Auth -- AuthDB
+Bank -- BankDB
+Exam -- ExamDB
+Notice -- NoticeDB
+Report -- ReportDB
+@enduml

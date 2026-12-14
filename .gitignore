@@ -1,0 +1,15 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+*.db
+*.sqlite3
+.DS_Store
+.env
+data/
+node_modules/
+/node_modules
+docs/.presentation-draft/
+docs/report-contact-sheet.png
+.codex-finalizer/
+SCD_Group_Project_Assignment_5th_Year*.pdf
