@@ -5,6 +5,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      SERVICE_KEY: ci-only-service-key
+      TOKEN_SECRET: ci-only-token-secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
