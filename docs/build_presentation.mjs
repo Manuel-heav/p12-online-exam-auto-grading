@@ -100,7 +100,7 @@ function notes(s,cue,sources='Source: supplied SWEG5107 assignment PDF, pages 1-
  const s=base('Five members should make five genuine component contributions','Each student owns code, a test or contract change, and a presentation segment.',10);
  const rows=[['1','Bemnet · Authentication and roles'],['2','Amanuel Melkamu · Question Bank'],['3','Alazar Zemene · Exam and autosave'],['4','Alan Sultan · Grading and notifications'],['5','Amanuael Kebede · Reports and analysis']];
  rows.forEach((r,i)=>{const y=210+i*77;rect(s,70,y,1138,61,i%2?C.white:C.soft,8);rect(s,84,y+10,42,42,C.pale,21);txt(s,r[0],96,y+18,18,25,15,C.blue,true,'center');txt(s,r[1],152,y+12,800,36,19,C.navy,true)});
- notes(s,'All five: state what each student personally revised and committed. Do not claim the AI-assisted draft as a student-authored contribution. Add final GitHub PRs before submission. The executed Colab link is in README.','Source: supplied assignment PDF page 13; docs/contributions.md.');
+ notes(s,'All five: state what each student personally revised and committed. Bootstrap commits do not count as student contributions. Add final GitHub PRs before submission. The executed Colab link is in README.','Source: supplied assignment PDF page 13; docs/contributions.md.');
 }
 
 const candidate=path.join(OUT,'candidate.pptx');
