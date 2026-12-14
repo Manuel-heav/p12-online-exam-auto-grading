@@ -2,7 +2,7 @@
 
 A component-based, runnable classroom demo for SWEG5107. Instructors manage an objective question bank and timed exams. Students register, take exams with server autosave, and receive automatic grades. Instructors see filtered results and question difficulty, and export a PDF.
 
-Private team repository: [Manuel-heav/p12-online-exam-auto-grading](https://github.com/Manuel-heav/p12-online-exam-auto-grading). The five named ownership issues and exact branch, file, test, commit and presentation instructions are in [the team contribution guide](docs/contributions.md). Invitations were sent to the four teammates; GitHub issue assignment becomes available after they accept.
+Private team repository: [Manuel-heav/p12-online-exam-auto-grading](https://github.com/Manuel-heav/p12-online-exam-auto-grading). The five named ownership issues and branch instructions are in [the team contribution guide](docs/contributions.md). The [member implementation guide](docs/member-code-guide.md) contains each person's file locations, copyable proposed code, tests and commits. Invitations were sent to the four teammates; GitHub issue assignment becomes available after they accept.
 
 ## Run the demo
 
@@ -63,6 +63,7 @@ The Colab copy was run on 14 December 2026 with synthetic data only and is share
 - [`docs/project-report.pdf`](docs/project-report.pdf): 8-12 page report with scope, tool plan, interfaces, reuse, integration, packaging and testing.
 - [`docs/p12-presentation.pptx`](docs/p12-presentation.pptx): 10-slide presentation with speaker notes and live demo sequence.
 - [`docs/contributions.md`](docs/contributions.md): five-member ownership and honest Git history plan.
+- [`docs/member-code-guide.md`](docs/member-code-guide.md): code and tests for each member to implement in their own branch.
 - [`docs/demo-checklist.md`](docs/demo-checklist.md): live presentation sequence.
 
 ## Reused components and sources

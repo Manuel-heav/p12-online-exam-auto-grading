@@ -1,5 +1,7 @@
 # P12 team contribution guide
 
+For exact code blocks, file locations and tests for every member, use the [member implementation guide](member-code-guide.md). The four teammates' proposed code remains in that document until they implement and commit it in their own branches.
+
 **Deadline: 18 December 2026.** Repository: https://github.com/Manuel-heav/p12-online-exam-auto-grading. This is a working AI-assisted starting point. Each person must inspect it, make a substantive change, test it, commit from their own account, review a peer PR, and explain the work during the presentation. Bootstrap commits are not student contributions.
 
 | Member | GitHub | Component | Issue | Demo segment |
