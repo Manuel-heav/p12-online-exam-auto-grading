@@ -146,3 +146,16 @@ def test_integrated_exam_flow(monkeypatch, tmp_path):
 
     for app in (bank.app, exam.app, reports.app, notifications.app):
         app.dependency_overrides.clear()
+
+
+def test_registration_rejects_malformed_accounts(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    with TestClient(auth.app) as client:
+        base = {"name": "Test Student", "email": "student@example.test", "password": "password123"}
+        assert client.post("/register", json={**base, "email": "not-an-email"}).status_code == 422
+        assert client.post("/register", json={**base, "name": "   "}).status_code == 422
+        assert client.post("/register", json={**base, "password": "a" * 129}).status_code == 422
+        created = client.post("/register", json={**base, "email": " STUDENT@EXAMPLE.TEST "})
+        assert created.status_code == 201
+        assert created.json()["email"] == "student@example.test"
+        assert created.json()["role"] == "student"
