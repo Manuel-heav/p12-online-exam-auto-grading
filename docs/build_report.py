@@ -150,10 +150,14 @@ page(title(6,"Common features, packaging and deployment") + [
 ])
 
 page(title(7,"Verification and test evidence") + [
-    P("The repository includes unit and integration tests. At report generation, the local test command <font face='Courier'>PYTHONPATH=. python3 -m pytest -q</font> passed 3 tests. The integrated test starts all six FastAPI applications in-process and exercises their real routes with a local transport adapter."),
+    P("The repository includes unit and integration tests. At report generation, the local test command <font face='Courier'>PYTHONPATH=. python3 -m pytest -q</font> passed 7 tests. The integrated test starts all six FastAPI applications in-process and exercises their real routes with a local transport adapter."),
     table(["Check", "Evidence / expected result"], [
         ["Authentication unit", "Duplicate registration rejected, wrong password rejected, tampered token rejected"],
         ["Grading unit", "One correct and one missing answer gives 1/2 and 50%"],
+        ["Bank unit", "Invalid correct option rejected; instructor ownership scopes listing"],
+        ["Exam unit", "Naive schedule times and out-of-range answers rejected"],
+        ["Notifications unit", "Repeated result event creates one in-app notice"],
+        ["Reports unit", "Student/instructor result scope and question success rate verified"],
         ["Role boundary", "Student question creation returns 403"],
         ["Exam integration", "Instructor creates question/exam; student starts, saves and submits"],
         ["Answer-key safety", "Student attempt representation excludes correct_index"],

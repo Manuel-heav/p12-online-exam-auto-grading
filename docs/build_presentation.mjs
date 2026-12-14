@@ -90,7 +90,7 @@ function notes(s,cue,sources='Source: supplied SWEG5107 assignment PDF, pages 1-
 // 9 evidence
 {
  const s=base('Tests and packaging verify the component boundaries','The local test suite and Docker smoke test passed before handoff.',9);
- block(s,70,236,350,250,'3 automated tests','Password/token unit checks; grading unit rules; a six-service integration path.');
+ block(s,70,236,350,250,'7 automated tests','Unit checks for all six components; a six-service integration path.');
  block(s,465,236,350,250,'7 containers','Six application images and one Nginx web container run with Docker Compose.',C.green);
  block(s,860,236,350,250,'2 course tools','GitHub CI and review workflow; Python analysis notebook for Colab.');
  notes(s,'All members: show pytest output and docker compose ps. GitHub Actions is configured but a cloud run must be captured after the team pushes.','Source: tests/test_components.py; docker-compose.yml; .github/workflows/ci.yml; local run.');

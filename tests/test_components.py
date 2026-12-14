@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Header
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
+import pytest
 
 from services import auth, bank, exam, grading, notifications, reports
 from shared.core import current_user
@@ -29,6 +31,60 @@ def test_grading_rules():
     assert result["total"] == 2
     assert result["percent"] == 50.0
     assert result["details"][1]["selected_index"] is None
+
+
+def test_question_bank_validation_and_owner(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    bank.startup()
+    teacher = {"id": 7, "role": "instructor"}
+    invalid = bank.Question(prompt="What is a component?", options=["A", "B"], correct_index=2, topic="Design")
+    with pytest.raises(HTTPException) as error:
+        bank.create_question(invalid, teacher)
+    assert error.value.status_code == 422
+    valid = invalid.model_copy(update={"correct_index": 1})
+    created = bank.create_question(valid, teacher)
+    assert len(bank.list_questions(teacher)) == 1
+    assert bank.list_questions({"id": 8, "role": "instructor"}) == []
+    assert created["correct_index"] == 1
+
+
+def test_exam_deadline_and_answer_rules():
+    with pytest.raises(HTTPException) as error:
+        exam.normalized(datetime(2026, 12, 14, 12, 0))
+    assert error.value.status_code == 422
+    questions = [{"id": 3, "options": ["A", "B"]}]
+    exam.validate_answers({"3": 1}, [3], questions)
+    with pytest.raises(HTTPException) as error:
+        exam.validate_answers({"3": 2}, [3], questions)
+    assert error.value.status_code == 422
+    with pytest.raises(HTTPException):
+        exam.validate_answers({"99": 0}, [3], questions)
+
+
+def test_notification_event_is_idempotent(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    notifications.startup()
+    event = notifications.Notice(event_key="result:42", user_id=3, title="Graded", message="Done")
+    first = notifications.notify(event, None)
+    second = notifications.notify(event, None)
+    assert first == second
+    with notifications.connect("notifications") as db:
+        assert db.execute("SELECT COUNT(*) FROM notices").fetchone()[0] == 1
+
+
+def test_report_scope_and_question_rate(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    reports.startup()
+    for attempt_id, instructor_id, student_id, correct in [(1, 7, 3, True), (2, 8, 4, False)]:
+        reports.record_result(reports.Result(attempt_id=attempt_id, exam_id=1, exam_title="Demo",
+            instructor_id=instructor_id, student_id=student_id, score=int(correct), total=1,
+            percent=100.0 if correct else 0.0, passed=correct,
+            details=[{"question_id": 10, "topic": "Components", "correct": correct}]), None)
+    own = reports.summary(user={"id": 7, "role": "instructor"})
+    assert own["attempts"] == 1
+    assert own["questions"][0]["success_rate"] == 100.0
+    assert len(reports.results(user={"id": 3, "role": "student"})) == 1
+    assert reports.results(user={"id": 5, "role": "student"}) == []
 
 
 def test_integrated_exam_flow(monkeypatch, tmp_path):
