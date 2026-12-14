@@ -27,7 +27,11 @@ class SaveAnswers(BaseModel):
 def startup():
     with connect("exam") as db:
         db.execute("CREATE TABLE IF NOT EXISTS exams (id INTEGER PRIMARY KEY, instructor_id INTEGER NOT NULL, title TEXT NOT NULL, question_ids TEXT NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL, duration_minutes INTEGER NOT NULL, pass_percent INTEGER NOT NULL)")
-        db.execute("CREATE TABLE IF NOT EXISTS attempts (id INTEGER PRIMARY KEY, exam_id INTEGER NOT NULL, student_id INTEGER NOT NULL, started_at TEXT NOT NULL, deadline_at TEXT NOT NULL, answers TEXT NOT NULL DEFAULT '{}', submitted_at TEXT, result TEXT, UNIQUE(exam_id,student_id), FOREIGN KEY(exam_id) REFERENCES exams(id))")
+        db.execute("CREATE TABLE IF NOT EXISTS attempts (id INTEGER PRIMARY KEY, exam_id INTEGER NOT NULL, student_id INTEGER NOT NULL, started_at TEXT NOT NULL, deadline_at TEXT NOT NULL, answers TEXT NOT NULL DEFAULT '{}', submitted_at TEXT, result TEXT, report_sent INTEGER NOT NULL DEFAULT 0, notice_sent INTEGER NOT NULL DEFAULT 0, UNIQUE(exam_id,student_id), FOREIGN KEY(exam_id) REFERENCES exams(id))")
+        columns = {row[1] for row in db.execute("PRAGMA table_info(attempts)")}
+        for field in ("report_sent", "notice_sent"):
+            if field not in columns:
+                db.execute(f"ALTER TABLE attempts ADD COLUMN {field} INTEGER NOT NULL DEFAULT 0")
 
 
 def normalized(value):
@@ -157,16 +161,23 @@ def submit_attempt(attempt_id: int, user=Depends(current_user)):
         attempt = get_attempt(db, attempt_id, user)
         exam = get_exam(db, attempt["exam_id"])
         if attempt["result"]:
-            return json.loads(attempt["result"])
-        graded = service_call("grading", "/internal/grade", "POST",
-                              {"question_ids": exam["question_ids"], "answers": json.loads(attempt["answers"])})
-        graded["passed"] = graded["percent"] >= exam["pass_percent"]
-        db.execute("UPDATE attempts SET submitted_at=?,result=? WHERE id=? AND result IS NULL",
-                   (utc_now().isoformat(), json.dumps(graded), attempt_id))
-    service_call("reports", "/internal/results", "POST",
-                 {"attempt_id": attempt_id, "exam_id": exam["id"], "exam_title": exam["title"],
-                  "instructor_id": exam["instructor_id"], "student_id": user["id"], **graded})
-    service_call("notifications", "/internal/notify", "POST",
-                 {"user_id": user["id"], "title": "Exam graded",
-                  "message": f"{exam['title']}: {graded['score']}/{graded['total']} ({graded['percent']}%)."})
+            graded = json.loads(attempt["result"])
+        else:
+            graded = service_call("grading", "/internal/grade", "POST",
+                                  {"question_ids": exam["question_ids"], "answers": json.loads(attempt["answers"])})
+            graded["passed"] = graded["percent"] >= exam["pass_percent"]
+            db.execute("UPDATE attempts SET submitted_at=?,result=? WHERE id=? AND result IS NULL",
+                       (utc_now().isoformat(), json.dumps(graded), attempt_id))
+    if not attempt["report_sent"]:
+        service_call("reports", "/internal/results", "POST",
+                     {"attempt_id": attempt_id, "exam_id": exam["id"], "exam_title": exam["title"],
+                      "instructor_id": exam["instructor_id"], "student_id": user["id"], **graded})
+        with connect("exam") as db:
+            db.execute("UPDATE attempts SET report_sent=1 WHERE id=?", (attempt_id,))
+    if not attempt["notice_sent"]:
+        service_call("notifications", "/internal/notify", "POST",
+                     {"event_key": f"result:{attempt_id}", "user_id": user["id"], "title": "Exam graded",
+                      "message": f"{exam['title']}: {graded['score']}/{graded['total']} ({graded['percent']}%)."})
+        with connect("exam") as db:
+            db.execute("UPDATE attempts SET notice_sent=1 WHERE id=?", (attempt_id,))
     return graded

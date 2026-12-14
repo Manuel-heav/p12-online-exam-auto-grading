@@ -81,6 +81,8 @@ def test_integrated_exam_flow(monkeypatch, tmp_path):
         assert clients["reports"].get("/summary", headers=teacher).json()["pass_rate"] == 100
         assert len(clients["reports"].get("/results", headers=student).json()) == 1
         assert len(clients["notifications"].get("/notifications", headers=student).json()) == 1
+        assert clients["exam"].post(f"/attempts/{aid}/submit", headers=student).status_code == 200
+        assert len(clients["notifications"].get("/notifications", headers=student).json()) == 1
         assert clients["reports"].get("/export.pdf", headers=teacher).content.startswith(b"%PDF")
 
     for app in (bank.app, exam.app, reports.app, notifications.app):

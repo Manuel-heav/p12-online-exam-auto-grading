@@ -156,6 +156,11 @@
       },
       "Notice": {
         "properties": {
+          "event_key": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Event Key"
+          },
           "user_id": {
             "type": "integer",
             "title": "User Id"
@@ -173,6 +178,7 @@
         },
         "type": "object",
         "required": [
+          "event_key",
           "user_id",
           "title",
           "message"

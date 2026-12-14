@@ -160,7 +160,7 @@ page(title(7,"Verification and test evidence") + [
         ["Final state", "Resaving after submission returns 409"],
         ["Outputs", "Report pass rate is 100% for test attempt, notification exists, PDF begins with %PDF"]], [43*mm,123*mm]),
     P("Continuous integration", "SubP12"),
-    P("GitHub Actions runs dependency installation, pytest, Compose validation and an exam-image Docker build on pushes and pull requests. The team should capture an actual successful workflow run after publishing the repository; no cloud CI run is claimed in this local report."),
+    P("GitHub Actions runs dependency installation, pytest, Compose validation and an exam-image Docker build on pushes and pull requests. Workflow run 49343748303 passed for commit 9bbe3a8. The team should also capture the final successful run after its member pull requests merge."),
     P("Manual demo test", "SubP12"),
     P("The presenter should create a synthetic question, publish an exam, register a student, answer, refresh/resume, submit and inspect notifications and report export. The fifteen-minute sequence is in <font face='Courier'>docs/demo-checklist.md</font>.")
 ])
@@ -180,7 +180,7 @@ page(title(8,"Synthetic data analysis and outputs") + [
 ])
 
 page(title(9,"Team ownership, schedule and references") + [
-    P("Five members each own at least one component and a reviewable pull request. Member 1: authentication and role tests. Member 2: question bank and item editing/filtering. Member 3: exam scheduler, autosave and timer edge cases. Member 4: grading plus notification idempotency. Member 5: reports, PDF and Python analysis. All members review the common architecture and present their own work."),
+    P("Five members each own at least one component and a reviewable pull request. Member 1: authentication and role tests. Member 2: question bank and item editing/filtering. Member 3: exam scheduler, autosave and timer edge cases. Member 4: grading, notification controls and retry tests. Member 5: reports, PDF and Python analysis. All members review the common architecture and present their own work."),
     P("A transparent bootstrap commit may identify this AI-assisted draft. It does not count as a student's contribution. Every later commit must reflect actual member review and changes from their own account. Exact branch, commit and PR guidance is in <font face='Courier'>docs/contributions.md</font>."),
     P("Remaining team actions before submission", "SubP12"),
     bullets(["Add the five actual names, GitHub handles, repository link and Colab link.",

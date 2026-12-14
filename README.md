@@ -2,6 +2,8 @@
 
 A component-based, runnable classroom demo for SWEG5107. Instructors manage an objective question bank and timed exams. Students register, take exams with server autosave, and receive automatic grades. Instructors see filtered results and question difficulty, and export a PDF.
 
+Private team repository: [Manuel-heav/p12-online-exam-auto-grading](https://github.com/Manuel-heav/p12-online-exam-auto-grading). Five ownership issues are open for the students to claim; collaborator invitations need their GitHub handles.
+
 ## Run the demo
 
 1. Install Docker Desktop and start its engine.
@@ -48,7 +50,7 @@ The tests cover password/token behavior, scoring, role control, a six-component 
 | GitHub | Branches, pull requests, review, visible individual commits, CI | This repository, `.github/workflows/ci.yml`, contribution plan |
 | Python data analysis in Colab | Clean and aggregate synthetic exam results without personal data | Notebook, source script, CSV and Excel outputs |
 
-The team should open the notebook in Google Colab and share its link in the final GitHub README after the five members have joined the repository. The GitHub remote and member accounts should be added by the team without inventing identities or commits.
+The team should open the notebook in Google Colab and share its link in this README after signing in. Colab required Google sign-in during preparation, so no shared Colab link or executed cloud notebook is claimed. Member accounts still need to be invited without inventing identities or commits.
 
 ## Deliverables
 

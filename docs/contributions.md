@@ -7,7 +7,7 @@ The supplied assignment checks the Git history **and** the presentation. The pre
 | 1 | Authentication | `services/auth.py`, sign-in/registration UI, token and role tests; improve account validation and error messages | Roles and login |
 | 2 | Question Bank | `services/bank.py`, question entry UI, bank contract; add question edit/delete or topic filter and its test | Question bank and interface |
 | 3 | Exam Scheduler & Attempts | `services/exam.py`, exam creation and taking UI; improve resume/autosave and timer edge tests | Timed exam live demo |
-| 4 | Auto-Grading + Notifications | `services/grading.py`, `services/notifications.py`; add idempotent result events and grading edge tests | Grading and event flow |
+| 4 | Auto-Grading + Notifications | `services/grading.py`, `services/notifications.py`; test downstream retry behavior and add notification read/unread controls | Grading and event flow |
 | 5 | Reports + Analysis | `services/reports.py`, `analysis/`, PDF report; add report filters and verify analysis output | Results, question analysis, data tool |
 
 Each member owns at least one service, one test or contract change, and one presentation segment. Infrastructure and docs should be reviewed by all five. Scope is approximately balanced by combining the smaller grading and notification components, and the report and analysis work.
@@ -20,7 +20,7 @@ Each member owns at least one service, one test or contract change, and one pres
    - M1: `feat(auth): validate accounts and role boundaries`; `test(auth): cover invalid tokens and registration`
    - M2: `feat(bank): support question editing and topic filtering`; `test(bank): cover ownership and option validation`
    - M3: `feat(exam): make expired attempts resumable`; `test(exam): cover autosave and deadlines`
-   - M4: `feat(grading): make result notification idempotent`; `test(grading): cover missing and invalid answers`
+   - M4: `feat(notifications): add read and unread controls`; `test(grading): cover missing answers and event retries`
    - M5: `feat(reports): add exam filters and question analysis`; `docs(analysis): execute notebook and explain findings`
 4. Have another member review each pull request before merge. Capture the GitHub Actions result and pull request history for the submission.
 

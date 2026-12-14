@@ -8,6 +8,7 @@ app = FastAPI(title="P12 Notifications", version="1.0.0")
 
 
 class Notice(BaseModel):
+    event_key: str = Field(min_length=1)
     user_id: int
     title: str = Field(min_length=1)
     message: str = Field(min_length=1)
@@ -16,15 +17,19 @@ class Notice(BaseModel):
 @app.on_event("startup")
 def startup():
     with connect("notifications") as db:
-        db.execute("CREATE TABLE IF NOT EXISTS notices (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL, read INTEGER NOT NULL DEFAULT 0)")
+        db.execute("CREATE TABLE IF NOT EXISTS notices (id INTEGER PRIMARY KEY, event_key TEXT UNIQUE, user_id INTEGER NOT NULL, title TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL, read INTEGER NOT NULL DEFAULT 0)")
+        if "event_key" not in {row[1] for row in db.execute("PRAGMA table_info(notices)")}:
+            db.execute("ALTER TABLE notices ADD COLUMN event_key TEXT")
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS notices_event_key ON notices(event_key)")
 
 
 @app.post("/internal/notify", status_code=201)
 def notify(data: Notice, _=Depends(require_internal)):
     with connect("notifications") as db:
-        cursor = db.execute("INSERT INTO notices(user_id,title,message,created_at) VALUES(?,?,?,?)",
-                            (data.user_id, data.title, data.message, utc_now().isoformat()))
-        return {"id": cursor.lastrowid}
+        db.execute("INSERT OR IGNORE INTO notices(event_key,user_id,title,message,created_at) VALUES(?,?,?,?,?)",
+                   (data.event_key, data.user_id, data.title, data.message, utc_now().isoformat()))
+        row = db.execute("SELECT id FROM notices WHERE event_key=?", (data.event_key,)).fetchone()
+        return {"id": row["id"]}
 
 
 @app.get("/notifications")
