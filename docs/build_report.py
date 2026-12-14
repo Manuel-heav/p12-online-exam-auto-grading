@@ -53,7 +53,7 @@ page([
     Spacer(1,10*mm),
     table(["Project brief", "Submission"], [["Team size: five students", "18 December 2026"], ["Version", "1.1 team review"], ["Data", "Synthetic and anonymised only"]], [83*mm,83*mm]),
     Spacer(1,11*mm),
-    P("Team: Bemnet; Amanuel Melkamu; Alazar Zemene; Alan Sultan; Amanuael Kebede. Repository: github.com/Manuel-heav/p12-online-exam-auto-grading. The shared Colab link should be added after the notebook is run.", "CaptionP12"),
+    P("Team: Bemnet; Amanuel Melkamu; Alazar Zemene; Alan Sultan; Amanuael Kebede. Repository: github.com/Manuel-heav/p12-online-exam-auto-grading. Executed synthetic notebook: colab.research.google.com/drive/1U27leDA53GC-xKcIcUxf5Wc0vemUztga.", "CaptionP12"),
     P("AI assistance disclosure: OpenAI Codex helped draft code, tests, diagrams and this report. Each member must review, revise and explain their owned work, as required by the assignment.", "CaptionP12")
 ])
 
@@ -73,7 +73,7 @@ page(title(1,"Project scope and user flows") + [
 ])
 
 page(title(2,"Tool plan and reuse") + [
-    P("Two course tool areas were selected: GitHub and Python analysis in Colab. GitHub records individual feature branches, pull requests, reviews, meaningful commits and Actions CI. Python with pandas and NumPy provides a reproducible, synthetic question and score analysis. The notebook is self-contained and can run in Google Colab; the group must upload/share its Colab link."),
+    P("Two course tool areas were selected: GitHub and Python analysis in Colab. GitHub records individual feature branches, pull requests, reviews, meaningful commits and Actions CI. Python with pandas and NumPy provides a reproducible, synthetic question and score analysis. The notebook was run in Google Colab; its shared link is on the cover."),
     table(["Tool", "Output", "Reason"], [
         ["GitHub", "Repository, branch/PR history, Actions CI", "Traceable member ownership and automated checks"],
         ["Python / Colab", "Notebook, 100 synthetic attempts, CSV/Excel summaries", "Explain score, pass-rate and difficulty calculations"]], [31*mm,68*mm,67*mm]),
@@ -187,7 +187,7 @@ page(title(9,"Team ownership, schedule and references") + [
     P("Bemnet owns authentication and role tests. Amanuel Melkamu owns question bank editing and filtering. Alazar Zemene owns exam scheduling, autosave and deadlines. Alan Sultan owns grading and notification controls. Amanuael Kebede owns reports, PDF export and Python analysis. Each member owns a reviewable pull request and presentation segment."),
     P("A transparent bootstrap commit may identify this AI-assisted draft. It does not count as a student's contribution. Every later commit must reflect actual member review and changes from their own account. Exact branch, commit and PR guidance is in <font face='Courier'>docs/contributions.md</font>."),
     P("Remaining team actions before submission", "SubP12"),
-    bullets(["Add final pull request links, GitHub Actions evidence and the shared Colab link.",
+    bullets(["Add final pull request links and GitHub Actions evidence.",
              "Have each member revise, test and commit their component; obtain peer review on pull requests.",
              "Capture one real GitHub Actions run and rehearse the 15-minute live demo."]),
     P("References and reuse citations", "SubP12"),

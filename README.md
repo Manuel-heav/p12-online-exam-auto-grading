@@ -47,7 +47,7 @@ PYTHONPATH=. python3 contracts/generate.py
 
 The tests cover password/token behavior, scoring, role control, a six-component integration path, report storage, notification delivery, and PDF bytes. GitHub Actions runs tests and a Docker build on each push and pull request.
 
-[`analysis/online_exam_analysis.ipynb`](analysis/online_exam_analysis.ipynb) is a self-contained Google Colab-ready notebook; it uses pandas and NumPy on synthetic records. Generated CSV and Excel outputs are in [`artifacts/`](artifacts/). These demonstration figures are **not** the live app's results.
+[`analysis/online_exam_analysis.ipynb`](analysis/online_exam_analysis.ipynb) is a self-contained Google Colab notebook; it uses pandas and NumPy on synthetic records. [Open the executed, viewer-accessible Colab copy](https://colab.research.google.com/drive/1U27leDA53GC-xKcIcUxf5Wc0vemUztga). Generated CSV and Excel outputs are in [`artifacts/`](artifacts/). These demonstration figures are **not** the live app's results.
 
 ## Tool plan
 
@@ -56,7 +56,7 @@ The tests cover password/token behavior, scoring, role control, a six-component 
 | GitHub | Branches, pull requests, review, visible individual commits, CI | This repository, `.github/workflows/ci.yml`, contribution plan |
 | Python data analysis in Colab | Clean and aggregate synthetic exam results without personal data | Notebook, source script, CSV and Excel outputs |
 
-The team should open the notebook in Google Colab and share its link in this README after signing in. Colab required Google sign-in during preparation, so no shared Colab link or executed cloud notebook is claimed.
+The Colab copy was run on 14 December 2026 with synthetic data only and is shared for anyone with the link to view. The repository notebook and generated files remain reproducible without a Google account.
 
 ## Deliverables
 
