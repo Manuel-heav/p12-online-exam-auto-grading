@@ -27,13 +27,41 @@ def test_passwords_and_tokens(monkeypatch, tmp_path):
 
 
 def test_grading_rules():
-    questions = [{"id": 1, "topic": "Interfaces", "correct_index": 1},
-                 {"id": 2, "topic": "Reuse", "correct_index": 0}]
+    questions = [{"id": 1, "topic": "Interfaces", "options": ["A", "B"], "correct_index": 1},
+                 {"id": 2, "topic": "Reuse", "options": ["A", "B"], "correct_index": 0}]
     result = grading.grade(questions, {"1": 1})
     assert result["score"] == 1
     assert result["total"] == 2
     assert result["percent"] == 50.0
     assert result["details"][1]["selected_index"] is None
+
+
+@pytest.mark.parametrize(("answers", "status", "score"), [
+    ({}, 200, 0),
+    ({"1": 1}, 200, 1),
+    ({"1": 0}, 200, 0),
+    ({"2": 0}, 422, None),
+    ({"1": -1}, 422, None),
+    ({"1": 2}, 422, None),
+    ({"1": True}, 422, None),
+    ({"1": "1"}, 422, None),
+    ({"1": 1.0}, 422, None),
+    ({"1": None}, 422, None),
+])
+def test_grading_submission_validates_answers(monkeypatch, answers, status, score):
+    question = {"id": 1, "topic": "Interfaces", "options": ["A", "B"], "correct_index": 1}
+    monkeypatch.setattr(grading, "service_call", lambda *_: [question])
+    monkeypatch.setenv("SERVICE_KEY", "test-service-key")
+    with TestClient(grading.app) as client:
+        response = client.post("/internal/grade", json={"question_ids": [1], "answers": answers},
+                               headers={"X-Service-Key": "test-service-key"})
+    assert response.status_code == status
+    if status == 200:
+        result = response.json()
+        assert result["score"] == score
+        assert result["total"] == 1
+        assert result["percent"] == 100.0 * score
+        assert result["details"][0]["selected_index"] == answers.get("1")
 
 
 def test_question_bank_validation_and_owner(monkeypatch, tmp_path):
