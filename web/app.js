@@ -20,6 +20,62 @@ async function startExam(id){try{state.attempt=await api('exam',`/exams/${id}/st
 async function saveAttempt(silent=false){if(!state.attempt||state.attempt.submitted)return;let answers={};document.querySelectorAll('input[name^="q-"]:checked').forEach(input=>answers[input.name.slice(2)]=+input.value);try{let result=await api('exam',`/attempts/${state.attempt.attempt_id}/answers`,{method:'PUT',body:JSON.stringify({answers})});state.attempt.answers=answers;let status=document.getElementById('save-state');if(status)status.textContent=`Saved at ${new Date(result.saved_at).toLocaleTimeString()}`;if(!silent)toast('Answers saved')}catch(e){if(!silent)toast(e.message)}}
 async function attemptPage(){let a=state.attempt;if(!a)return show('exams');app.innerHTML=`${heading('EXAM IN PROGRESS',esc(a.exam.title),`${a.questions.length} questions · ${a.exam.duration_minutes} minute limit`)}<div class="exam-toolbar"><span class="save-state" id="save-state">Answers save automatically when you select an option.</span><div class="timer-box" id="timer">--:--</div></div>${a.submitted?`<div class="card"><h2>Exam complete</h2><p>Score: ${a.result.score}/${a.result.total} (${a.result.percent}%)</p><button class="primary" id="results-link">View results</button></div>`:a.questions.map((q,i)=>`<div class="card question-card"><div class="question-number">QUESTION ${i+1} OF ${a.questions.length} · ${esc(q.topic)}</div><h3>${esc(q.prompt)}</h3>${q.options.map((option,j)=>`<label class="answer"><input type="radio" name="q-${q.id}" value="${j}" ${a.answers[String(q.id)]===j?'checked':''}><span>${esc(option)}</span></label>`).join('')}</div>`).join('')+`<div class="exam-toolbar"><span class="save-state">Your choices are saved to the server.</span><button class="primary" id="submit-exam">Submit exam →</button></div>`}`;if(a.submitted){document.getElementById('results-link').onclick=()=>show('reports');return}document.querySelectorAll('.answer input').forEach(input=>input.onchange=()=>{clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveAttempt(true),350)});document.getElementById('submit-exam').onclick=async()=>{clearTimeout(state.saveTimer);await saveAttempt(true);try{let result=await api('exam',`/attempts/${a.attempt_id}/submit`,{method:'POST'});a.submitted=true;a.result=result;toast(`Graded: ${result.percent}%`);show('reports')}catch(e){toast(e.message)}};let tick=()=>{let seconds=Math.max(0,Math.floor((Date.parse(a.deadline_at)-Date.now())/1000));let el=document.getElementById('timer');if(!el)return;el.textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;el.classList.toggle('urgent',seconds<120);if(seconds===0){clearInterval(state.clock);toast('Time is up. Submit to see your grade.')}};tick();state.clock=setInterval(tick,1000)}
 async function reports(){let instructor=state.user.role==='instructor';let data=instructor?await api('reports','/summary'):await api('reports','/results');let rows=instructor?data.results:data;app.innerHTML=`${heading('PERFORMANCE',instructor?'Results & analysis':'My results',instructor?'Track scores, pass rate, and question difficulty.':'Review your completed exams.',`<button class="secondary" id="export">↓ Export PDF</button>`)}${instructor?`<div class="grid"><div class="card metric"><div class="metric-icon">▥</div><div class="value">${data.attempts}</div><div class="label">Submitted attempts</div></div><div class="card metric"><div class="metric-icon">◉</div><div class="value">${data.average_percent}%</div><div class="label">Average score</div></div><div class="card metric"><div class="metric-icon">✓</div><div class="value">${data.pass_rate}%</div><div class="label">Pass rate</div></div></div>`:''}<div class="section-title"><h2>Result history</h2></div><div class="card table-wrap"><table class="data-table"><thead><tr><th>Exam</th>${instructor?'<th>Student</th>':''}<th>Score</th><th>Percent</th><th>Outcome</th><th>Submitted</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.exam_title)}</td>${instructor?`<td>#${r.student_id}</td>`:''}<td>${r.score}/${r.total}</td><td>${r.percent}%</td><td><span class="pill ${r.passed?'open':'closed'}">${r.passed?'PASS':'FAIL'}</span></td><td>${date(r.submitted_at)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No results yet.</td></tr>'}</tbody></table></div>${instructor?`<div class="section-title"><h2>Question analysis</h2></div><div class="card">${data.questions.map(q=>`<div class="analysis-row"><span>Question #${q.question_id}</span><div class="bar"><span style="width:${q.success_rate}%"></span></div><strong>${q.success_rate}%</strong></div>`).join('')||'<div class="empty">Analysis appears after students submit.</div>'}<p class="muted" style="font-size:11px;margin:12px 0 0">Lower correct-answer rate suggests a harder question. Review questions with a small sample carefully.</p></div>`:''}`;document.getElementById('export').onclick=async()=>{try{let blob=await api('reports','/export.pdf');let url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='exam-results.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){toast(e.message)}}}
-async function notifications(){let rows=await api('notifications','/notifications');app.innerHTML=`${heading('UPDATES','Notifications','Exam results and important updates appear here.')}<div class="card">${rows.map(n=>`<div class="notice"><strong>${esc(n.title)}</strong><small>${esc(n.message)} · ${date(n.created_at)}</small></div>`).join('')||'<div class="empty">No notifications yet.</div>'}</div>`}
+async function notifications() {
+  const token = state.token;
+  const isCurrentView = () => state.view === 'notifications' && state.token === token;
+  let rows;
+  try {
+    rows = await api('notifications', '/notifications');
+  } catch (error) {
+    if (isCurrentView()) throw error;
+    return;
+  }
+  if (!isCurrentView()) return;
+
+  let unread = rows.filter(notice => !notice.read).length;
+  const unreadLabel = () => `${unread} unread in this list`;
+  app.innerHTML = `${heading('UPDATES', 'Notifications',
+    '<span data-unread-count role="status"></span>')}
+    <div class="card">${rows.map(notice => `
+      <div class="notice">
+        <strong>${esc(notice.title)}</strong>
+        <small>${esc(notice.message)} · ${date(notice.created_at)}</small>
+        <div style="margin-top:8px">${notice.read
+          ? '<span class="pill">Read</span>'
+          : `<button type="button" class="secondary" style="min-height:44px" data-read="${notice.id}">Mark read</button>`}
+        </div>
+      </div>`).join('') || '<div class="empty">No notifications yet.</div>'}</div>`;
+
+  const count = app.querySelector('[data-unread-count]');
+  count.textContent = unreadLabel();
+  app.querySelectorAll('[data-read]').forEach(button => {
+    button.onclick = async () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      button.setAttribute('aria-disabled', 'true');
+      button.textContent = 'Marking…';
+      const isVisible = () => isCurrentView() && app.contains(button);
+      try {
+        const {updated} = await api('notifications', `/notifications/${button.dataset.read}/read`, {method:'POST'});
+        if (!isVisible()) return;
+        if (!updated) throw Error('This notification is no longer available.');
+
+        unread -= 1;
+        count.textContent = unreadLabel();
+        const read = document.createElement('span');
+        read.className = 'pill';
+        read.textContent = 'Read';
+        read.tabIndex = -1;
+        const restoreFocus = document.activeElement === button;
+        button.replaceWith(read);
+        if (restoreFocus) read.focus();
+      } catch (error) {
+        if (!isVisible()) return;
+        button.removeAttribute('aria-disabled');
+        button.textContent = 'Mark read';
+        toast(error.message);
+      }
+    };
+  });
+}
 document.getElementById('logout').onclick=()=>{clearSession();show('login')};
 show(state.user?'dashboard':'login');

@@ -121,7 +121,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ReadStatus"
+                }
               }
             }
           },
@@ -184,6 +186,20 @@
           "message"
         ],
         "title": "Notice"
+      },
+      "ReadStatus": {
+        "properties": {
+          "updated": {
+            "type": "boolean",
+            "title": "Updated",
+            "description": "Whether the notice belongs to the signed-in user and is now read."
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated"
+        ],
+        "title": "ReadStatus"
       },
       "ValidationError": {
         "properties": {
