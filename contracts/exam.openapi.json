@@ -119,7 +119,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptView"
+                }
               }
             }
           },
@@ -204,7 +206,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptView"
+                }
               }
             }
           },
@@ -328,6 +332,72 @@
   },
   "components": {
     "schemas": {
+      "AttemptView": {
+        "properties": {
+          "attempt_id": {
+            "type": "integer",
+            "title": "Attempt Id"
+          },
+          "exam": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Exam"
+          },
+          "deadline_at": {
+            "type": "string",
+            "title": "Deadline At",
+            "description": "The server-enforced deadline as an ISO 8601 timestamp."
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired",
+            "description": "Whether the server clock has reached the attempt deadline."
+          },
+          "answers": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Answers"
+          },
+          "submitted": {
+            "type": "boolean",
+            "title": "Submitted"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "questions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attempt_id",
+          "exam",
+          "deadline_at",
+          "expired",
+          "answers",
+          "submitted",
+          "result",
+          "questions"
+        ],
+        "title": "AttemptView"
+      },
       "ExamCreate": {
         "properties": {
           "title": {
