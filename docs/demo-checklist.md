@@ -18,5 +18,5 @@ Run `python3 scripts/seed_demo.py` with the project dependencies installed to pr
 ## Backup evidence
 
 - Open the [instructor screenshot](demo/instructor-report.png) and the [matching exported PDF](demo/synthetic-results.pdf) if the services are unavailable.
-- Show the [five pull requests and the passing CI run](contributions.md). The repository requires GitHub access.
+- Show the [six pull requests and the passing CI run](contributions.md). The repository requires GitHub access.
 - Use the [executed Colab notebook](https://colab.research.google.com/drive/1U27leDA53GC-xKcIcUxf5Wc0vemUztga) or the [offline workbook](../artifacts/analysis_dashboard.xlsx) to explain the separate 100-attempt analysis.

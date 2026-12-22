@@ -2,9 +2,7 @@
 
 A component-based, runnable classroom demo for SWEG5107. Instructors manage an objective question bank and timed exams. Students register, take exams with server autosave, and receive automatic grades. Instructors see filtered results and question difficulty, and export a PDF.
 
-All five pull requests merged on 22 December 2026. The [private team repository](https://github.com/Manuel-heav/p12-online-exam-auto-grading) preserves the original commits for [Bemnet (#7)](https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/7), [Amanuel Melkamu (#9)](https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/9), [Alazar Zemene (#8)](https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/8), [Alan Sultan (#10)](https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/10), [Amanuael Kebede (#6)](https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/6).
-
-[Contribution record](docs/contributions.md) · [Passing integration run](https://github.com/Manuel-heav/p12-online-exam-auto-grading/actions/runs/50998826623) · [15-minute demo](docs/demo-checklist.md)
+[Team repository](https://github.com/Manuel-heav/p12-online-exam-auto-grading) · [Contribution record](docs/contributions.md) · [Passing integration run](https://github.com/Manuel-heav/p12-online-exam-auto-grading/actions/runs/51041870540) · [15-minute demo](docs/demo-checklist.md)
 
 ## Run the demo
 
@@ -69,9 +67,11 @@ The Colab copy was run on 14 December 2026 with synthetic data only and is share
 - [`docs/project-report.pdf`](docs/project-report.pdf): 10-page report with scope, tool plan, interfaces, reuse, integration, packaging and testing.
 - [`docs/p12-presentation.pptx`](docs/p12-presentation.pptx): 10-slide presentation with speaker notes and live demo sequence.
 - [`docs/contributions.md`](docs/contributions.md): issue, pull request and commit links for each member.
-- [`docs/member-code-guide.md`](docs/member-code-guide.md): the original implementation examples, retained for reference.
 - [`docs/demo-checklist.md`](docs/demo-checklist.md): live presentation sequence with a [backup screenshot](docs/demo/instructor-report.png) and [example PDF](docs/demo/synthetic-results.pdf).
 
 ## Reused components and sources
 
-The project reuses FastAPI for HTTP routing, validation and OpenAPI generation ([official docs](https://fastapi.tiangolo.com/features/)); SQLite from Python's standard library for small, isolated stores ([official docs](https://docs.python.org/3/library/sqlite3.html)); Docker Compose for multi-container packaging ([official docs](https://docs.docker.com/compose/)); Nginx for static serving and routing ([official docs](https://nginx.org/en/docs/)); ReportLab for PDF exports ([official docs](https://docs.reportlab.com/)); pandas and NumPy for synthetic analysis ([pandas](https://pandas.pydata.org/docs/), [NumPy](https://numpy.org/doc/)); and GitHub Actions for CI ([official docs](https://docs.github.com/en/actions)). OpenAI Codex assisted with the implementation, tests, integration, documentation and design. Every student must understand, revise, and be able to explain the component they claim as their contribution.
+- [FastAPI](https://fastapi.tiangolo.com/features/) provides HTTP routing, request validation and OpenAPI contracts. [SQLite](https://docs.python.org/3/library/sqlite3.html) stores each service’s data.
+- [Docker Compose](https://docs.docker.com/compose/) runs the containers. [Nginx](https://nginx.org/en/docs/) serves the interface and routes requests.
+- [ReportLab](https://docs.reportlab.com/) generates PDFs. [pandas](https://pandas.pydata.org/docs/) and [NumPy](https://numpy.org/doc/) support the synthetic analysis.
+- [GitHub Actions](https://docs.github.com/en/actions) runs the automated checks. The [project report](docs/project-report.pdf) lists the remaining tool credits on page 10.

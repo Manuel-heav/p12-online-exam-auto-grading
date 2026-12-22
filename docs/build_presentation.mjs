@@ -89,18 +89,18 @@ function notes(s,cue,sources='Source: supplied SWEG5107 assignment PDF, pages 1-
 }
 // 9 evidence
 {
- const s=base('How we tested the six services','All 26 Python tests and the JavaScript regression test passed',9);
- block(s,70,236,350,250,'27 automated checks','Tests cover access rules, saved answers, published questions and matching PDF exports.');
+ const s=base('How we tested the six services','All 35 Python tests and four JavaScript tests passed',9);
+ block(s,70,236,350,250,'39 automated checks','Tests cover sign-in limits, saved answers, published questions and PDF exports.');
  block(s,465,236,350,250,'7 containers','In Chrome, a student resumed a saved answer and scored 1 out of 1. The instructor exported the result.',C.green);
- block(s,860,236,350,250,'2 course tools','GitHub records the five pull requests and automated checks. Colab analyzes 100 synthetic attempts.');
+ block(s,860,236,350,250,'2 course tools','GitHub records the six pull requests and automated checks. Colab analyzes 100 synthetic attempts.');
  notes(s,'Show the Python and Node test output and the seven running containers. Open the linked GitHub Actions run in the contribution record.','Sources include tests/, docker-compose.yml, .github/workflows/ci.yml and the 22 December Chrome walkthrough.');
 }
-// 10 handoff
+// 10 contributions
 {
- const s=base('Five contributors and their components','Each pull request links a member’s implementation to the tests and demo',10);
- const rows=[['7','Bemnet · Authentication and roles'],['9','Amanuel Melkamu · Question bank'],['8','Alazar Zemene · Exams and autosave'],['10','Alan Sultan · Grading and notifications'],['6','Amanuael Kebede · Reports and analysis']];
- rows.forEach((r,i)=>{const y=210+i*77;rect(s,70,y,1138,61,i%2?C.white:C.soft,8);txt(s,'PR #'+r[0],85,y+12,100,36,14,C.blue,true,'center');txt(s,r[1],202,y+12,958,36,19,C.navy,true)});
- notes(s,'Each presenter explains one change and its test. The contribution record links the five pull requests. The README links the executed Colab notebook. OpenAI Codex assisted with implementation, testing and presentation preparation.','Source: supplied assignment PDF page 13; docs/contributions.md.');
+ const s=base('Five contributors and their components','Six merged pull requests cover the exam process from sign-in to reporting',10);
+ const rows=[['7, #11','Bemnet · Registration, roles and sign-in protection'],['9','Amanuel Melkamu · Question bank'],['8','Alazar Zemene · Exams and autosave'],['10','Alan Sultan · Grading and notifications'],['6','Amanuael Kebede · Reports and analysis']];
+ rows.forEach((r,i)=>{const y=210+i*77;rect(s,70,y,1138,61,i%2?C.white:C.soft,8);txt(s,(i===0?'PRs #':'PR #')+r[0],78,y+12,150,36,14,C.blue,true,'center');txt(s,r[1],249,y+12,935,36,19,C.navy,true)});
+ notes(s,'The contribution record links all six pull requests. Bemnet’s second pull request limits failed sign-ins and keeps users signed in during temporary authentication outages.','Source: supplied assignment PDF page 13; docs/contributions.md.');
 }
 
 const candidate=path.join(OUT,'candidate.pptx');
