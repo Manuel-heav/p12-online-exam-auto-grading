@@ -4,7 +4,7 @@ import json
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from shared.core import connect, current_user, instructor, require_internal
+from shared.core import connect, current_user, instructor, require_internal, service_call
 
 app = FastAPI(title="P12 Question Bank", version="1.0.0")
 
@@ -24,6 +24,9 @@ def startup():
         columns = {row[1] for row in db.execute("PRAGMA table_info(questions)")}
         if "archived" not in columns:
             db.execute("ALTER TABLE questions ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+        if "published" not in columns:
+            # NULL marks legacy rows. Check older exam references on their first edit.
+            db.execute("ALTER TABLE questions ADD COLUMN published INTEGER")
 
 
 def clean_question(data: Question) -> Question:
@@ -42,7 +45,7 @@ def create_question(data: Question, user=Depends(current_user)):
     instructor(user)
     data = clean_question(data)
     with connect("bank") as db:
-        cursor = db.execute("INSERT INTO questions(owner_id,prompt,options,correct_index,topic) VALUES(?,?,?,?,?)",
+        cursor = db.execute("INSERT INTO questions(owner_id,prompt,options,correct_index,topic,published) VALUES(?,?,?,?,?,0)",
                             (user["id"], data.prompt, json.dumps(data.options), data.correct_index, data.topic))
         return {"id": cursor.lastrowid, **data.model_dump()}
 
@@ -70,14 +73,25 @@ def serialize(row):
 
 
 @app.put("/questions/{question_id}",
-         description="Update an active question owned by the instructor. Edit before publishing an exam that uses the question.",
-         responses={403: {"description": "Instructor role required"}, 404: {"description": "Question not found"}})
+         description="Update an active question owned by the instructor. Published questions are locked. Create a new question to revise one.",
+         responses={403: {"description": "Instructor role required"}, 404: {"description": "Question not found"},
+                    409: {"description": "Question used by a published exam"}})
 def update_question(question_id: int, data: Question, user=Depends(current_user)):
     instructor(user)
     data = clean_question(data)
     with connect("bank") as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT published FROM questions WHERE id=? AND owner_id=? AND archived=0",
+                         (question_id, user["id"])).fetchone()
+        if row is None:
+            raise HTTPException(404, "Question not found")
+        locked = row["published"]
+        if locked is None:
+            locked = service_call("exam", f"/internal/question-usage/{question_id}")["published"]
+        if locked:
+            raise HTTPException(409, "Published questions are locked. Create a new question instead.")
         changed = db.execute(
-            "UPDATE questions SET prompt=?,options=?,correct_index=?,topic=? "
+            "UPDATE questions SET prompt=?,options=?,correct_index=?,topic=?,published=0 "
             "WHERE id=? AND owner_id=? AND archived=0",
             (data.prompt, json.dumps(data.options), data.correct_index, data.topic, question_id, user["id"]),
         ).rowcount
@@ -101,13 +115,22 @@ def archive_question(question_id: int, user=Depends(current_user)) -> dict[str, 
     return {"archived": True}
 
 
-@app.post("/internal/questions")
-def internal_questions(ids: list[int], _=Depends(require_internal)):
+@app.post("/internal/questions", description="Resolve IDs for existing exams, or atomically validate and lock active questions at publication.")
+def internal_questions(ids: list[int], _=Depends(require_internal), publish_for: int | None = None):
     if not ids:
         raise HTTPException(422, "At least one question required")
+    placeholders = ",".join("?" for _ in ids)
     with connect("bank") as db:
-        rows = db.execute(f"SELECT * FROM questions WHERE id IN ({','.join('?' for _ in ids)})", ids).fetchall()
-    found = {row["id"]: serialize(row) for row in rows}
-    if len(found) != len(set(ids)):
-        raise HTTPException(404, "Question not found")
-    return [found[id] for id in ids]
+        if publish_for is not None:
+            db.execute("BEGIN IMMEDIATE")
+        rows = db.execute(f"SELECT * FROM questions WHERE id IN ({placeholders})", ids).fetchall()
+        found = {row["id"]: serialize(row) for row in rows}
+        if len(found) != len(set(ids)):
+            raise HTTPException(404, "Question not found")
+        if publish_for is not None:
+            if any(row["owner_id"] != publish_for for row in rows):
+                raise HTTPException(403, "Questions must belong to the instructor")
+            if any(row["archived"] for row in rows):
+                raise HTTPException(409, "An archived question was selected. Refresh the question list.")
+            db.execute(f"UPDATE questions SET published=1 WHERE id IN ({placeholders})", ids)
+        return [found[question_id] for question_id in ids]

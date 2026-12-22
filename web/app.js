@@ -58,7 +58,7 @@ async function questions() {
             <label>Answer options · select the correct one</label>
             <div id="question-options"></div>
           </div>
-          <p id="question-edit-note" class="muted" hidden>Edit questions before publishing an exam that uses them. Published exams use the current prompt, options, and answer key.</p>
+          <p id="question-edit-note" class="muted" hidden>Published questions are locked. Create a new question to change the prompt, options or answer key.</p>
           <button class="primary">Save question →</button>
           <button type="button" class="secondary" id="cancel-question-edit" style="display:none">Cancel edit</button>
         </form>

@@ -7,6 +7,7 @@ x-service-base: &service-base
     TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
     AUTH_URL: http://auth:8000
     BANK_URL: http://bank:8000
+    EXAM_URL: http://exam:8000
     GRADING_URL: http://grading:8000
     REPORTS_URL: http://reports:8000
     NOTIFICATIONS_URL: http://notifications:8000

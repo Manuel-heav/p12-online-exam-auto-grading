@@ -5,6 +5,54 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/internal/question-usage/{question_id}": {
+      "get": {
+        "summary": "Question Usage",
+        "description": "Check exam references for questions created before publication locks.",
+        "operationId": "question_usage_internal_question_usage__question_id__get",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Question Id"
+            }
+          },
+          {
+            "name": "x-service-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Service-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/exams": {
       "post": {
         "summary": "Create Exam",
@@ -39,6 +87,9 @@
                 "schema": {}
               }
             }
+          },
+          "409": {
+            "description": "An archived question was selected"
           },
           "422": {
             "description": "Validation Error",
