@@ -1,10 +1,13 @@
-"""Sign-in protection: attempt limit, recovery, and no account disclosure."""
+"""Sign-in limits, account privacy and authentication failure handling."""
 from concurrent.futures import ThreadPoolExecutor
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
+import httpx
 import pytest
 
 from services import auth
+from shared import core
 
 EMAIL = "student@example.test"
 PASSWORD = "password123"
@@ -82,3 +85,12 @@ def test_parallel_guesses_cannot_exceed_the_limit(clock, client):
 
 def test_oversized_email_is_rejected(client):
     assert sign_in(client, email="a" * 250 + "@example.test").status_code == 422
+
+
+@pytest.mark.parametrize(("auth_status", "expected"), [(401, 401), (500, 503), (502, 503)])
+def test_auth_fault_is_not_reported_as_an_expired_session(monkeypatch, auth_status, expected):
+    request = httpx.Request("GET", "http://auth/verify")
+    monkeypatch.setattr(core.httpx, "get", lambda *_, **__: httpx.Response(auth_status, request=request))
+    with pytest.raises(HTTPException) as error:
+        core.current_user("Bearer token")
+    assert error.value.status_code == expected

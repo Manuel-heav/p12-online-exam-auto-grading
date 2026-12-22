@@ -56,8 +56,11 @@ def current_user(authorization: str = Header(default="")):
         response = httpx.get(f"{url}/verify", headers={"Authorization": authorization}, timeout=5)
         response.raise_for_status()
         return response.json()
-    except httpx.HTTPStatusError:
-        raise HTTPException(401, "Invalid or expired token")
+    except httpx.HTTPStatusError as exc:
+        # Only a real 401 means a bad token; an auth fault must not sign users out.
+        if exc.response.status_code == 401:
+            raise HTTPException(401, "Invalid or expired token")
+        raise HTTPException(503, "Authentication service unavailable")
     except httpx.RequestError:
         raise HTTPException(503, "Authentication service unavailable")
 

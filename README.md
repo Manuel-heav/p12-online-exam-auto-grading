@@ -51,7 +51,7 @@ python3 analysis/analyze.py
 PYTHONPATH=. python3 contracts/generate.py
 ```
 
-The verified suite includes 26 Python tests and one JavaScript test. It checks roles, publication locks, archived questions, saved attempts, scoring, notification delivery, UTC report filters and PDF export. GitHub Actions runs tests and a Docker build on each push and pull request.
+The verified suite includes 35 Python tests and four JavaScript tests. It checks roles, sign-in limits, publication locks, archived questions, saved attempts, scoring, notification delivery, UTC report filters and PDF export. GitHub Actions runs tests and a Docker build on each push and pull request.
 
 [`analysis/online_exam_analysis.ipynb`](analysis/online_exam_analysis.ipynb) is a self-contained Google Colab notebook; it uses pandas and NumPy on synthetic records. [Open the executed, viewer-accessible Colab copy](https://colab.research.google.com/drive/1U27leDA53GC-xKcIcUxf5Wc0vemUztga). Generated CSV and Excel outputs are in [`artifacts/`](artifacts/). These demonstration figures are **not** the live app's results.
 
