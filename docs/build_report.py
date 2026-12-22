@@ -1,11 +1,13 @@
 """Generate the concise 10-page assignment report from editable source."""
+from os import environ
 from pathlib import Path
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, ListFlowable, ListItem
 
 ROOT = Path(__file__).parent
@@ -14,7 +16,6 @@ INK = colors.HexColor("#1C2942")
 MUTED = colors.HexColor("#59677E")
 PALE = colors.HexColor("#EFF2FD")
 styles = getSampleStyleSheet()
-styles.add(ParagraphStyle(name="CoverTitleP12", parent=styles["Title"], fontName="Helvetica-Bold", fontSize=29, leading=33, textColor=INK, spaceAfter=16))
 styles.add(ParagraphStyle(name="SectionP12", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=19, leading=23, textColor=INK, spaceAfter=14))
 styles.add(ParagraphStyle(name="SubP12", parent=styles["Heading2"], fontSize=11, leading=14, textColor=BLUE, spaceBefore=12, spaceAfter=6))
 styles.add(ParagraphStyle(name="BodyP12", parent=styles["BodyText"], fontSize=9.4, leading=13.8, textColor=INK, spaceAfter=9))
@@ -44,19 +45,49 @@ def page(content):
     if story: story.append(PageBreak())
     story.extend(content)
 
-page([
-    Spacer(1,42*mm), P("ADDIS ABABA SCIENCE AND TECHNOLOGY UNIVERSITY", "KickerP12"),
-    P("Online Exam and<br/>Auto-Grading System", "CoverTitleP12"),
-    P("P12 / Software Component Design (SWEG5107)", "SubP12"),
-    Spacer(1,10*mm),
-    P("A six-component classroom system for creating objective questions, scheduling timed exams, autosaving student answers, grading submissions, sending result notifications, and analyzing performance."),
-    Spacer(1,10*mm),
-    table(["Project brief", "Details"], [["Assignment deadline", "18 December 2026"], ["Integration verified", "22 December 2026"], ["Team and data", "Five members, synthetic records"]], [83*mm,83*mm]),
-    Spacer(1,11*mm),
-    P("Bemnet, Amanuel Melkamu, Alazar Zemene, Alan Sultan and Amanuael Kebede", "CaptionP12"),
-    P('<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading" color="#304BC9">GitHub repository</link>  /  <link href="https://colab.research.google.com/drive/1U27leDA53GC-xKcIcUxf5Wc0vemUztga" color="#304BC9">Executed Colab notebook</link>', "CaptionP12"),
-    P("OpenAI Codex assisted with the implementation, tests, diagrams, integration and project documents. Each member is responsible for explaining their own contribution.", "CaptionP12")
-])
+def cover_fonts():
+    """Use the university template's serif typeface when available."""
+    font_dir = environ.get("LIBERATION_SERIF_DIR")
+    if not font_dir:
+        return "Times-Roman", "Times-Bold"
+    for weight in ("Regular", "Bold"):
+        name = "LiberationSerif-" + weight
+        pdfmetrics.registerFont(TTFont(name, str(Path(font_dir) / (name + ".ttf"))))
+    return "LiberationSerif-Regular", "LiberationSerif-Bold"
+
+
+def cover(canvas, doc):
+    regular, bold = cover_fonts()
+    ink = colors.HexColor("#151B24")
+    navy = colors.HexColor("#1D3761")
+    center = A4[0] / 2
+
+    def centered(text, y, font, size, color=ink, spacing=0):
+        canvas.setFont(font, size)
+        canvas.setFillColor(color)
+        canvas.drawCentredString(center, y, text, charSpace=spacing)
+
+    canvas.saveState()
+    canvas.drawImage(str(ROOT / "assets" / "aastu-logo.jpg"),
+                     center - 197.275, 624.14, width=394.55, height=126.45)
+    centered("COLLEGE OF ENGINEERING", 575.74, bold, 13)
+    centered("DEPARTMENT OF SOFTWARE ENGINEERING", 553.09, bold, 13)
+    centered("Software Component Design", 501.99, bold, 18)
+    centered("SWEG5107 · Group Project P12", 475.99, regular, 15)
+    centered("Online Exam and Auto-Grading System", 420.74, bold, 23, navy, 0.23)
+    centered("Question banks, timed exams and performance reports", 394.89, regular, 13, navy)
+    centered("Group Members", 319.69, bold, 17)
+    centered("Bemnet, Amanuel Melkamu, Alazar Zemene", 295.79, regular, 14)
+    centered("Alan Sultan and Amanuael Kebede", 275.79, regular, 14)
+    canvas.setFont(regular, 12)
+    canvas.setFillColor(ink)
+    canvas.drawRightString(A4[0] - 64.8, 219.69, "22 December 2026")
+    canvas.drawRightString(A4[0] - 64.8, 202.24, "Addis Ababa, Ethiopia")
+    canvas.restoreState()
+
+
+# Reserve the unnumbered first page for the university cover.
+page([Spacer(1, 1)])
 
 page(title(1,"Project scope and user flows") + [
     P("The system supports two roles: instructors and students. An instructor builds a reusable question bank, publishes an exam with a start/end window, duration and pass threshold, then reviews scores and question difficulty. A student self-registers, starts an open exam, selects options, resumes an existing attempt, submits and sees the grade."),
@@ -74,7 +105,8 @@ page(title(1,"Project scope and user flows") + [
 ])
 
 page(title(2,"Tool plan and reuse") + [
-    P("Two course tool areas were selected: GitHub and Python analysis in Colab. GitHub records individual feature branches, pull requests, reviews, meaningful commits and Actions CI. Python with pandas and NumPy provides a reproducible, synthetic question and score analysis. The notebook was run in Google Colab; its shared link is on the cover."),
+    P("GitHub records feature branches, commits, pull requests, reviews and automated tests. The Google Colab notebook uses pandas and NumPy to analyze synthetic scores and question difficulty. Both links below open the project evidence."),
+    P('<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading" color="#304BC9">GitHub repository</link>  /  <link href="https://colab.research.google.com/drive/1U27leDA53GC-xKcIcUxf5Wc0vemUztga" color="#304BC9">Executed Colab notebook</link>', "BodyP12"),
     table(["Tool", "Output", "Reason"], [
         ["GitHub", "Repository, branch/PR history, Actions CI", "Traceable member ownership and automated checks"],
         ["Python / Colab", "Notebook, 100 synthetic attempts, CSV/Excel summaries", "Explain score, pass-rate and difficulty calculations"]], [31*mm,68*mm,67*mm]),
@@ -195,11 +227,11 @@ page(title(9,"Team contributions and references") + [
     P("Integration and demo", "SubP12"),
     P("Amanuael Kebede integrated the shared UI and tests, fixed the report filter race and protected published questions. The contribution record links each issue and pull request. The 15-minute demo follows docs/demo-checklist.md."),
     P("References and reuse citations", "SubP12"),
-    P("Assignment brief: supplied SWEG5107 Group Project Assignment PDF, pages 1-3 and 11-13.", "SmallP12"),
+    P("The SWEG5107 Group Project Assignment (pages 1-3 and 11-13) set a deadline of 18 December 2026. The group verified the integrated project on 22 December 2026.", "SmallP12"),
     P("FastAPI: https://fastapi.tiangolo.com/features/ | Python sqlite3: https://docs.python.org/3/library/sqlite3.html | Docker Compose: https://docs.docker.com/compose/", "SmallP12"),
     P("GitHub Actions: https://docs.github.com/en/actions | Nginx: https://nginx.org/en/docs/ | ReportLab: https://docs.reportlab.com/", "SmallP12"),
     P("pandas: https://pandas.pydata.org/docs/ | NumPy: https://numpy.org/doc/ | OpenAI Codex: https://openai.com/codex/", "SmallP12"),
-    P("The project uses synthetic data throughout. The team can reproduce the analysis from the notebook and review the integrated code in the private GitHub repository.", "SmallP12")
+    P("OpenAI Codex assisted with the implementation, tests, diagrams, integration and project documents. Each member is responsible for explaining their own contribution.", "SmallP12")
 ])
 
 def footer(canvas, doc):
@@ -216,5 +248,5 @@ def footer(canvas, doc):
 doc = SimpleDocTemplate(str(ROOT/"project-report.pdf"), pagesize=A4, rightMargin=22*mm,
                         leftMargin=22*mm, topMargin=22*mm, bottomMargin=23*mm,
                         title="P12 Online Exam and Auto-Grading - Project Report")
-doc.build(story, onFirstPage=footer, onLaterPages=footer)
+doc.build(story, onFirstPage=cover, onLaterPages=footer)
 print(ROOT/"project-report.pdf")
