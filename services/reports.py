@@ -94,7 +94,10 @@ def summary(exam_id: int = None, from_date: date = None, to_date: date = None,
             "score_bands": bands, "topics": topics, "questions": analysis, "results": rows}
 
 
-@app.get("/export.pdf")
+@app.get("/export.pdf", response_class=StreamingResponse, responses={
+    200: {"description": "Filtered results as a PDF document",
+          "content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}
+})
 def export_pdf(exam_id: int = None, from_date: date = None, to_date: date = None,
                user=Depends(current_user)):
     from reportlab.lib import colors
@@ -111,7 +114,7 @@ def export_pdf(exam_id: int = None, from_date: date = None, to_date: date = None
     styles.add(ParagraphStyle(name="ReportSmall", parent=styles["BodyText"],
                               textColor=colors.HexColor("#62708A"), fontSize=9, leading=13))
     story = [Paragraph("ExamFlow / Results report", styles["ReportTitle"]), Spacer(1, 8)]
-    filter_text = f"Generated {utc_now().date().isoformat()} | {user['role'].title()} view"
+    filter_text = f"Generated {utc_now().date().isoformat()} UTC | {user['role'].title()} view"
     if exam_id is not None:
         filter_text += f" | Exam #{exam_id}"
     if from_date:
@@ -133,7 +136,7 @@ def export_pdf(exam_id: int = None, from_date: date = None, to_date: date = None
                                      ("BOTTOMPADDING",(0,0),(-1,-1),10)]))
         story += [metrics, Spacer(1, 22)]
     story += [Paragraph("Result history", styles["Heading2"]), Spacer(1, 8)]
-    headers = ["Exam", "Student", "Score", "Outcome", "Submitted"]
+    headers = ["Exam", "Student", "Score", "Outcome", "Submitted (UTC)"]
     data = [headers]
     for row in rows:
         data.append([Paragraph(escape(row["exam_title"]), styles["BodyText"]),
