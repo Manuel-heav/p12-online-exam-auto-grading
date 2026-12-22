@@ -1,4 +1,5 @@
 const state = {token:localStorage.getItem('p12_token'),user:JSON.parse(localStorage.getItem('p12_user')||'null'),view:'dashboard',attempt:null,saveTimer:null,clock:null};
+let questionTopicFilter = '';
 const app=document.getElementById('app');
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
@@ -13,7 +14,134 @@ function bindStarts(){document.querySelectorAll('[data-start]').forEach(b=>b.onc
 async function show(view){clearInterval(state.clock);state.view=view;nav();try{if(!state.user){renderAuth(view==='register'?'register':'login');return}if(view==='dashboard')await dashboard();else if(view==='questions')await questions();else if(view==='exams')await exams();else if(view==='create-exam')await createExamForm();else if(view==='attempt')await attemptPage();else if(view==='reports')await reports();else if(view==='notifications')await notifications();else await dashboard()}catch(e){if(!state.user)return;app.innerHTML=`<div class="card">${esc(e.message)}</div>`;toast(e.message)}}
 function renderAuth(mode){state.view=mode;nav();app.innerHTML=`<div class="auth-layout"><div class="eyebrow">WELCOME TO EXAMFLOW</div><h1>${mode==='register'?'Create your account':'Sign in to continue'}</h1><p class="subtitle" style="margin-bottom:25px">A focused place to create, take, and grade exams.</p><div class="card"><div class="auth-tabs"><button class="${mode==='login'?'active':''}" id="login-tab">Sign in</button><button class="${mode==='register'?'active':''}" id="register-tab">Student registration</button></div><form id="auth-form">${mode==='register'?'<div class="field"><label>Full name</label><input name="name" required minlength="2" placeholder="Your name"></div>':''}<div class="field"><label>Email address</label><input name="email" type="email" required placeholder="you@example.com"></div><div class="field"><label>Password</label><input name="password" type="password" required minlength="8" placeholder="At least 8 characters"></div><button class="primary" style="width:100%;justify-content:center">${mode==='register'?'Create account':'Sign in'} →</button></form></div></div>`;document.getElementById('login-tab').onclick=()=>renderAuth('login');document.getElementById('register-tab').onclick=()=>renderAuth('register');document.getElementById('auth-form').onsubmit=async e=>{e.preventDefault();const submitButton = e.target.querySelector('button[type="submit"], button.primary'); submitButton.disabled = true;let data=Object.fromEntries(new FormData(e.target));try{if(mode==='register'){await api('auth','/register',{method:'POST',body:JSON.stringify(data)});toast('Account created. Sign in.');renderAuth('login')}else{let result=await api('auth','/login',{method:'POST',body:JSON.stringify(data)});state.token=result.access_token;state.user=result.user;localStorage.setItem('p12_token',state.token);localStorage.setItem('p12_user',JSON.stringify(state.user));show('dashboard')}}catch(error) { toast(error.message); } finally { submitButton.disabled = false; }}}
 async function dashboard(){let [exams,results,notices]=await Promise.all([api('exam','/exams'),api('reports','/results'),api('notifications','/notifications')]);let instructor=state.user.role==='instructor';app.innerHTML=`${heading('OVERVIEW',`Good to see you, ${esc(state.user.name.split(' ')[0])}.`,instructor?'Manage your assessments and monitor performance.':'Your exams and results in one place.')}${instructor?'<div class="hero"><div><div class="eyebrow" style="color:#aab9ff">INSTRUCTOR WORKSPACE</div><h2>Build a better assessment</h2><p>Create questions, schedule a timed exam, and let automatic grading handle the results.</p></div><button class="primary" id="hero-create">Create an exam →</button></div>':''}<div class="grid"><div class="card metric"><div class="metric-icon">▣</div><div class="value">${exams.length}</div><div class="label">${instructor?'Exams created':'Available exams'}</div></div><div class="card metric"><div class="metric-icon">▥</div><div class="value">${results.length}</div><div class="label">${instructor?'Submitted attempts':'Completed exams'}</div></div><div class="card metric"><div class="metric-icon">♧</div><div class="value">${notices.filter(n=>!n.read).length}</div><div class="label">Unread notifications</div></div></div><div class="section-title"><h2>${instructor?'Recent exams':'Available exams'}</h2><button class="text-link" id="all-exams">View all →</button></div><div class="card"><div class="exam-list">${exams.length?exams.slice(0,5).map(e=>examItem(e)).join(''):'<div class="empty">No exams yet. Instructors can create questions and publish an exam.</div>'}</div></div>`;document.getElementById('all-exams').onclick=()=>show('exams');if(instructor)document.getElementById('hero-create').onclick=()=>show('create-exam');bindStarts()}
-async function questions(){if(state.user.role!=='instructor')return show('dashboard');let rows=await api('bank','/questions');app.innerHTML=`${heading('QUESTION BANK','Manage questions','Build reusable objective questions for your exams.')}<div class="two-col" style="align-items:start"><div class="card"><h2>Question library <span class="muted" style="font:12px DM Sans">(${rows.length})</span></h2>${rows.length?rows.map(q=>`<div class="exam-item"><div class="exam-main"><strong>${esc(q.prompt)}</strong><small>${esc(q.topic)} · ${q.options.length} choices · Answer: ${esc(q.options[q.correct_index])}</small></div></div>`).join(''):'<div class="empty">No questions yet. Add your first one.</div>'}</div><div class="card"><h2>Add a question</h2><form id="question-form"><div class="field"><label>Topic</label><input name="topic" required minlength="2" placeholder="e.g. Components"></div><div class="field"><label>Question prompt</label><textarea name="prompt" rows="3" required minlength="5" placeholder="What is a provided interface?"></textarea></div><div class="field"><label>Answer options · select the correct one</label>${[0,1,2,3].map(i=>`<div class="option-row"><input type="radio" name="correct" value="${i}" ${i===0?'checked':''}><input name="option${i}" type="text" required placeholder="Option ${i+1}"></div>`).join('')}</div><button class="primary">Save question →</button></form></div></div>`;document.getElementById('question-form').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target);try{await api('bank','/questions',{method:'POST',body:JSON.stringify({topic:f.get('topic'),prompt:f.get('prompt'),options:[0,1,2,3].map(i=>f.get('option'+i)),correct_index:+f.get('correct')})});toast('Question saved');questions()}catch(err){toast(err.message)}}}
+async function questions() {
+  if (state.user?.role !== 'instructor') return show('dashboard');
+  const token = state.token;
+  const selectedTopic = questionTopicFilter;
+  const allRows = await api('bank', '/questions');
+  const topics = [...new Set(allRows.map(question => question.topic))].sort();
+  const activeTopic = topics.includes(selectedTopic) ? selectedTopic : '';
+  const rows = activeTopic
+    ? await api('bank', `/questions?topic=${encodeURIComponent(activeTopic)}`)
+    : allRows;
+  if (state.view !== 'questions' || token !== state.token || selectedTopic !== questionTopicFilter) return;
+  questionTopicFilter = activeTopic;
+
+  const topicFilter = `<div class="field" style="margin:0"><label for="topic-filter">Topic</label>
+    <select id="topic-filter">
+      <option value="">All topics</option>
+      ${topics.map(topic => `<option value="${esc(topic)}" ${topic === activeTopic ? 'selected' : ''}>${esc(topic)}</option>`).join('')}
+    </select>
+  </div>`;
+  const items = rows.map(question => `
+    <div class="exam-item">
+      <div class="exam-main">
+        <strong>${esc(question.prompt)}</strong>
+        <small>${esc(question.topic)} · ${question.options.length} choices · Answer: ${esc(question.options[question.correct_index])}</small>
+      </div>
+      <button class="secondary" data-edit="${question.id}">Edit</button>
+      <button class="secondary" data-archive="${question.id}">Archive</button>
+    </div>`).join('');
+  app.innerHTML = `
+    ${heading('QUESTION BANK', 'Manage questions', 'Build reusable objective questions for your exams.', topicFilter)}
+    <div class="two-col" style="align-items:start">
+      <div class="card">
+        <h2>Question library <span class="muted" style="font:12px DM Sans">(${rows.length})</span></h2>
+        ${items || '<div class="empty">No questions yet. Add your first one.</div>'}
+      </div>
+      <div class="card">
+        <h2 id="question-form-title">Add a question</h2>
+        <form id="question-form">
+          <div class="field"><label for="question-topic">Topic</label><input id="question-topic" name="topic" required minlength="2" maxlength="80" placeholder="e.g. Components"></div>
+          <div class="field"><label for="question-prompt">Question prompt</label><textarea id="question-prompt" name="prompt" rows="3" required minlength="5" maxlength="1000" placeholder="What is a provided interface?"></textarea></div>
+          <div class="field">
+            <label>Answer options · select the correct one</label>
+            <div id="question-options"></div>
+          </div>
+          <p id="question-edit-note" class="muted" hidden>Published questions are locked. Create a new question to change the prompt, options or answer key.</p>
+          <button class="primary">Save question →</button>
+          <button type="button" class="secondary" id="cancel-question-edit" style="display:none">Cancel edit</button>
+        </form>
+      </div>
+    </div>`;
+
+  const form = document.getElementById('question-form');
+  const formTitle = document.getElementById('question-form-title');
+  const options = document.getElementById('question-options');
+  const editNote = document.getElementById('question-edit-note');
+  const cancelEdit = document.getElementById('cancel-question-edit');
+  const saveButton = form.querySelector('button.primary');
+
+  function fillForm(question) {
+    const choices = question?.options ?? ['', '', '', ''];
+    const answer = question?.correct_index ?? 0;
+    form.elements.topic.value = question?.topic ?? '';
+    form.elements.prompt.value = question?.prompt ?? '';
+    options.innerHTML = choices.map((option, index) => `
+      <div class="option-row">
+        <input type="radio" name="correct" value="${index}" aria-label="Mark option ${index + 1} correct" ${index === answer ? 'checked' : ''}>
+        <input name="option" type="text" required aria-label="Option ${index + 1}" placeholder="Option ${index + 1}" value="${esc(option)}">
+      </div>`).join('');
+    if (question) form.dataset.editId = question.id;
+    else delete form.dataset.editId;
+    formTitle.textContent = question ? 'Edit question' : 'Add a question';
+    saveButton.textContent = question ? 'Update question →' : 'Save question →';
+    editNote.hidden = !question;
+    cancelEdit.style.display = question ? '' : 'none';
+  }
+
+  fillForm();
+  cancelEdit.onclick = () => { if (!saveButton.disabled) fillForm(); };
+  document.getElementById('topic-filter').onchange = async event => {
+    questionTopicFilter = event.target.value;
+    try { await questions(); } catch (error) { toast(error.message); }
+  };
+
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (saveButton.disabled) return;
+    const fields = new FormData(form);
+    const payload = {
+      topic: fields.get('topic'),
+      prompt: fields.get('prompt'),
+      options: fields.getAll('option'),
+      correct_index: Number(fields.get('correct'))
+    };
+    const id = form.dataset.editId;
+    saveButton.disabled = true;
+    try {
+      await api('bank', id ? `/questions/${id}` : '/questions', {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify(payload)
+      });
+      toast(id ? 'Question updated' : 'Question saved');
+      if (form.isConnected) await questions();
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      saveButton.disabled = false;
+    }
+  };
+
+  app.querySelectorAll('[data-edit]').forEach(button => button.onclick = () => {
+    if (saveButton.disabled) return;
+    fillForm(rows.find(question => question.id === Number(button.dataset.edit)));
+    form.elements.topic.focus();
+  });
+  app.querySelectorAll('[data-archive]').forEach(button => button.onclick = async () => {
+    if (!confirm('Archive this question? Existing exam history will remain available.')) return;
+    button.disabled = true;
+    try {
+      await api('bank', `/questions/${button.dataset.archive}/archive`, {method: 'POST'});
+      toast('Question archived');
+      if (button.isConnected) await questions();
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
 async function exams(){let rows=await api('exam','/exams');let instructor=state.user.role==='instructor';let attempts=instructor?[]:await api('exam','/my-attempts');let map=Object.fromEntries(attempts.map(a=>[a.exam_id,a]));app.innerHTML=`${heading('ASSESSMENTS',instructor?'Your exams':'Available exams',instructor?'Schedule and track your assessments.':'Start an open exam when you are ready.',instructor?'<button class="primary" id="new-exam">+ Create exam</button>':'')}<div class="card"><div class="exam-list">${rows.length?rows.map(e=>examItem(e,true,map[e.id])).join(''):'<div class="empty">No exams have been scheduled.</div>'}</div></div>`;if(instructor)document.getElementById('new-exam').onclick=()=>show('create-exam');bindStarts();document.querySelectorAll('[data-resume]').forEach(b=>b.onclick=async()=>{try{state.attempt=await api('exam',`/attempts/${b.dataset.resume}`);show('attempt')}catch(e){toast(e.message)}})}
 async function createExamForm(){if(state.user.role!=='instructor')return show('dashboard');let questions=await api('bank','/questions');let now=new Date(),later=new Date(now.getTime()+3600000);let local=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);app.innerHTML=`${heading('ASSESSMENTS','Create an exam','Choose questions and set the time window.')}<div class="card form-card"><form id="exam-form"><div class="field"><label>Exam title</label><input name="title" required minlength="3" placeholder="Software Component Design Quiz"></div><div class="form-row"><div class="field"><label>Opens at</label><input type="datetime-local" name="starts_at" required value="${local(now)}"></div><div class="field"><label>Closes at</label><input type="datetime-local" name="ends_at" required value="${local(later)}"></div></div><div class="form-row"><div class="field"><label>Time limit (minutes)</label><input type="number" name="duration_minutes" min="1" max="180" value="30" required></div><div class="field"><label>Pass mark (%)</label><input type="number" name="pass_percent" min="0" max="100" value="50" required></div></div><div class="field"><label>Select questions</label><div class="question-pick">${questions.length?questions.map(q=>`<label><input type="checkbox" name="question" value="${q.id}"><span>${esc(q.prompt)}</span></label>`).join(''):'<p class="muted">Create questions in the Question bank first.</p>'}</div></div><button class="primary" ${questions.length?'':'disabled'}>Publish exam →</button></form></div>`;document.getElementById('exam-form').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target);let ids=f.getAll('question').map(Number);if(!ids.length)return toast('Select at least one question');try{await api('exam','/exams',{method:'POST',body:JSON.stringify({title:f.get('title'),starts_at:new Date(f.get('starts_at')).toISOString(),ends_at:new Date(f.get('ends_at')).toISOString(),duration_minutes:+f.get('duration_minutes'),pass_percent:+f.get('pass_percent'),question_ids:ids})});toast('Exam published');show('exams')}catch(err){toast(err.message)}}}
 async function startExam(id){try{state.attempt=await api('exam',`/exams/${id}/start`,{method:'POST'});show('attempt')}catch(e){toast(e.message)}}

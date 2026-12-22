@@ -79,6 +79,91 @@ def test_question_bank_validation_and_owner(monkeypatch, tmp_path):
     assert created["correct_index"] == 1
 
 
+def test_question_edit_filter_and_archive(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    owner = {"id": 7, "role": "instructor"}
+    other = {"id": 8, "role": "instructor"}
+    student = {"id": 9, "role": "student"}
+
+    def test_user(authorization: str = Header()):
+        return {"owner": owner, "other": other, "student": student}[authorization]
+
+    monkeypatch.setitem(bank.app.dependency_overrides, current_user, test_user)
+    teacher = {"Authorization": "owner"}
+    peer = {"Authorization": "other"}
+    learner = {"Authorization": "student"}
+    data = {"prompt": "What is a component?", "options": ["A", "B"], "correct_index": 1, "topic": "Design"}
+
+    with TestClient(bank.app) as client:
+        created = client.post("/questions", json=data, headers=teacher)
+        assert created.status_code == 201
+        question_id = created.json()["id"]
+        path = f"/questions/{question_id}"
+        assert client.post("/questions", json={**data, "topic": "Reuse"}, headers=teacher).status_code == 201
+        assert client.post("/questions", json=data, headers=peer).status_code == 201
+        changed = {
+            "prompt": "Which component is reusable?",
+            "options": ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"],
+            "correct_index": 5,
+            "topic": "Design",
+        }
+
+        assert client.get("/questions", headers=learner).status_code == 403
+        assert client.put(path, json=changed, headers=learner).status_code == 403
+        assert client.post(f"{path}/archive", headers=learner).status_code == 403
+        assert client.post("/internal/questions", json=[question_id], headers=learner).status_code == 403
+        assert client.put(path, json=changed, headers=peer).status_code == 404
+        assert client.post(f"{path}/archive", headers=peer).status_code == 404
+        for invalid in (
+            {**changed, "options": ["A"], "correct_index": 0},
+            {**changed, "options": ["A"] * 7},
+            {**changed, "options": ["A", " ", "B"], "correct_index": 2},
+            {**changed, "correct_index": 6},
+            {**changed, "correct_index": -1},
+            {**changed, "prompt": "     "},
+            {**changed, "topic": "  "},
+        ):
+            assert client.put(path, json=invalid, headers=teacher).status_code == 422
+
+        filtered = client.get("/questions", params={"topic": " design "}, headers=teacher)
+        assert filtered.json() == [{"id": question_id, "owner_id": owner["id"], **data}]
+        assert client.get("/questions", params={"topic": "des"}, headers=teacher).json() == []
+        edited = client.put(path, json=changed, headers=teacher)
+        assert edited.status_code == 200
+        assert edited.json() == {"id": question_id, **changed}
+        filtered = client.get("/questions", params={"topic": "DESIGN"}, headers=teacher)
+        assert filtered.json() == [{"id": question_id, "owner_id": owner["id"], **changed}]
+
+        archived = client.post(f"{path}/archive", headers=teacher)
+        assert archived.status_code == 200
+        assert archived.json() == {"archived": True}
+        assert client.post(f"{path}/archive", headers=teacher).status_code == 404
+        assert client.put(path, json=data, headers=teacher).status_code == 404
+        assert client.get("/questions", params={"topic": "design"}, headers=teacher).json() == []
+        assert [row["topic"] for row in client.get("/questions", headers=teacher).json()] == ["Reuse"]
+
+
+def test_question_archive_migrates_existing_rows(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    with bank.connect("bank") as db:
+        db.execute(
+            "CREATE TABLE questions (id INTEGER PRIMARY KEY, owner_id INTEGER NOT NULL, prompt TEXT NOT NULL, "
+            "options TEXT NOT NULL, correct_index INTEGER NOT NULL, topic TEXT NOT NULL)"
+        )
+        db.execute(
+            "INSERT INTO questions VALUES (?, ?, ?, ?, ?, ?)",
+            (42, 7, "What is a component?", '["A", "B"]', 1, "Design"),
+        )
+
+    owner = {"id": 7, "role": "instructor"}
+    bank.startup()
+    assert [question["id"] for question in bank.list_questions(owner)] == [42]
+    assert bank.archive_question(42, owner) == {"archived": True}
+    bank.startup()
+    assert bank.list_questions(owner) == []
+    assert bank.internal_questions([42], None)[0]["correct_index"] == 1
+
+
 def test_exam_deadline_and_answer_rules():
     with pytest.raises(HTTPException) as error:
         exam.normalized(datetime(2026, 12, 14, 12, 0))
@@ -181,6 +266,11 @@ def test_integrated_exam_flow(monkeypatch, tmp_path, lose_notification_response)
         attempt = clients["exam"].post(f"/exams/{exam_id}/start", headers=student).json()
         assert "correct_index" not in str(attempt)
         aid = attempt["attempt_id"]
+        archived = clients["bank"].post(f"/questions/{q['id']}/archive", headers=teacher)
+        assert archived.status_code == 200
+        assert clients["bank"].get("/questions", headers=teacher).json() == []
+        resumed = clients["exam"].get(f"/attempts/{aid}", headers=student).json()
+        assert resumed["questions"] == [{"id": q["id"], "prompt": q["prompt"], "options": q["options"], "topic": q["topic"]}]
         assert clients["exam"].put(f"/attempts/{aid}/answers", headers=student, json={"answers": {str(q["id"]): 1}}).status_code == 200
         result = clients["exam"].post(f"/attempts/{aid}/submit", headers=student)
         if lose_notification_response:
@@ -195,6 +285,9 @@ def test_integrated_exam_flow(monkeypatch, tmp_path, lose_notification_response)
         assert result.status_code == 200, result.text
         assert result.json()["score"] == 1
         assert result.json()["passed"] is True
+        history = clients["exam"].get(f"/attempts/{aid}", headers=student).json()
+        assert history["submitted"] is True
+        assert history["questions"] == resumed["questions"]
         assert clients["exam"].put(f"/attempts/{aid}/answers", headers=student, json={"answers": {}}).status_code == 409
         assert clients["reports"].get("/summary", headers=teacher).json()["pass_rate"] == 100
         assert len(clients["reports"].get("/results", headers=student).json()) == 1

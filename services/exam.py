@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from shared.core import connect, current_user, instructor, service_call, utc_now
+from shared.core import connect, current_user, instructor, require_internal, service_call, utc_now
 
 app = FastAPI(title="P12 Exams", version="1.0.0")
 
@@ -75,13 +75,23 @@ def public_exam(exam):
     return {key: exam[key] for key in ("id", "title", "starts_at", "ends_at", "duration_minutes", "pass_percent")}
 
 
-@app.post("/exams", status_code=201)
+@app.get("/internal/question-usage/{question_id}", description="Check exam references for questions created before publication locks.")
+def question_usage(question_id: int, _=Depends(require_internal)):
+    with connect("exam") as db:
+        used = db.execute(
+            "SELECT 1 FROM exams, json_each(exams.question_ids) q WHERE q.value=? LIMIT 1",
+            (question_id,),
+        ).fetchone()
+    return {"published": used is not None}
+
+
+@app.post("/exams", status_code=201, responses={409: {"description": "An archived question was selected"}})
 def create_exam(data: ExamCreate, user=Depends(current_user)):
     instructor(user)
     starts, ends = normalized(data.starts_at), normalized(data.ends_at)
     if starts >= ends or len(set(data.question_ids)) != len(data.question_ids):
         raise HTTPException(422, "Valid schedule and unique questions required")
-    questions = service_call("bank", "/internal/questions", "POST", data.question_ids)
+    questions = service_call("bank", f"/internal/questions?publish_for={user['id']}", "POST", data.question_ids)
     if any(q["owner_id"] != user["id"] for q in questions):
         raise HTTPException(403, "Questions must belong to the instructor")
     with connect("exam") as db:
