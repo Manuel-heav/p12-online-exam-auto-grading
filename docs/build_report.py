@@ -51,9 +51,9 @@ page([
     Spacer(1,10*mm),
     P("A six-component classroom system for creating objective questions, scheduling timed exams, autosaving student answers, grading submissions, sending result notifications, and analyzing performance."),
     Spacer(1,10*mm),
-    table(["Project brief", "Submission"], [["Team size: five students", "18 December 2026"], ["Version", "1.0 demonstration draft"], ["Data", "Synthetic and anonymised only"]], [83*mm,83*mm]),
+    table(["Project brief", "Submission"], [["Team size: five students", "18 December 2026"], ["Version", "1.1 team review"], ["Data", "Synthetic and anonymised only"]], [83*mm,83*mm]),
     Spacer(1,11*mm),
-    P("Team details and GitHub/Colab links should be filled in by the five members before submission.", "CaptionP12"),
+    P("Team: Bemnet; Amanuel Melkamu; Alazar Zemene; Alan Sultan; Amanuael Kebede. Repository: github.com/Manuel-heav/p12-online-exam-auto-grading. Executed synthetic notebook: colab.research.google.com/drive/1U27leDA53GC-xKcIcUxf5Wc0vemUztga.", "CaptionP12"),
     P("AI assistance disclosure: OpenAI Codex helped draft code, tests, diagrams and this report. Each member must review, revise and explain their owned work, as required by the assignment.", "CaptionP12")
 ])
 
@@ -73,7 +73,7 @@ page(title(1,"Project scope and user flows") + [
 ])
 
 page(title(2,"Tool plan and reuse") + [
-    P("Two course tool areas were selected: GitHub and Python analysis in Colab. GitHub records individual feature branches, pull requests, reviews, meaningful commits and Actions CI. Python with pandas and NumPy provides a reproducible, synthetic question and score analysis. The notebook is self-contained and can run in Google Colab; the group must upload/share its Colab link."),
+    P("Two course tool areas were selected: GitHub and Python analysis in Colab. GitHub records individual feature branches, pull requests, reviews, meaningful commits and Actions CI. Python with pandas and NumPy provides a reproducible, synthetic question and score analysis. The notebook was run in Google Colab; its shared link is on the cover."),
     table(["Tool", "Output", "Reason"], [
         ["GitHub", "Repository, branch/PR history, Actions CI", "Traceable member ownership and automated checks"],
         ["Python / Colab", "Notebook, 100 synthetic attempts, CSV/Excel summaries", "Explain score, pass-rate and difficulty calculations"]], [31*mm,68*mm,67*mm]),
@@ -164,7 +164,7 @@ page(title(7,"Verification and test evidence") + [
         ["Final state", "Resaving after submission returns 409"],
         ["Outputs", "Report pass rate is 100% for test attempt, notification exists, PDF begins with %PDF"]], [43*mm,123*mm]),
     P("Continuous integration", "SubP12"),
-    P("GitHub Actions runs dependency installation, pytest, Compose validation and an exam-image Docker build on pushes and pull requests. Workflow run 49343748303 passed for commit 9bbe3a8. The team should also capture the final successful run after its member pull requests merge."),
+    P("GitHub Actions runs dependency installation, pytest, Compose validation and an exam-image Docker build on pushes and pull requests. The Reports pull request passed its CI checks during preparation. The team should capture the final successful run after all member pull requests merge."),
     P("Manual demo test", "SubP12"),
     P("The presenter should create a synthetic question, publish an exam, register a student, answer, refresh/resume, submit and inspect notifications and report export. The fifteen-minute sequence is in <font face='Courier'>docs/demo-checklist.md</font>.")
 ])
@@ -176,7 +176,7 @@ page(title(8,"Synthetic data analysis and outputs") + [
         ["Overall mean score", "68.4%", "Arithmetic mean of synthetic attempt percentages"],
         ["Overall pass rate", "89.0%", "Synthetic attempts with at least 5/10 correct"],
         ["Lowest mean exam", "Interfaces", "Lowest among the five generated exam means"]], [50*mm,33*mm,83*mm]),
-    P("The generated files include <font face='Courier'>synthetic_results.csv</font>, <font face='Courier'>synthetic_question_outcomes.csv</font>, <font face='Courier'>scores_by_exam.csv</font>, <font face='Courier'>difficulty_by_question.csv</font>, <font face='Courier'>submissions_by_day.csv</font> and <font face='Courier'>analysis_dashboard.xlsx</font>. They provide inspectable tool evidence in the repository."),
+    P("The generated files include <font face='Courier'>synthetic_results.csv</font>, <font face='Courier'>synthetic_question_outcomes.csv</font>, <font face='Courier'>scores_by_exam.csv</font>, <font face='Courier'>difficulty_by_question.csv</font>, <font face='Courier'>submissions_by_day.csv</font>, <font face='Courier'>score_distribution.csv</font> and <font face='Courier'>analysis_dashboard.xlsx</font>. The four score bands match the live instructor report. They provide inspectable tool evidence in the repository."),
     P("Interpretation limits", "SubP12"),
     P("These numbers demonstrate calculations only. They cannot be used to infer student ability, exam quality or real pass rates. A question success rate based on 20 responses is especially sensitive to chance and needs instructor review."),
     P("Connection to the live system", "SubP12"),
@@ -184,10 +184,10 @@ page(title(8,"Synthetic data analysis and outputs") + [
 ])
 
 page(title(9,"Team ownership, schedule and references") + [
-    P("Five members each own at least one component and a reviewable pull request. Member 1: authentication and role tests. Member 2: question bank and item editing/filtering. Member 3: exam scheduler, autosave and timer edge cases. Member 4: grading, notification controls and retry tests. Member 5: reports, PDF and Python analysis. All members review the common architecture and present their own work."),
-    P("A transparent bootstrap commit may identify this AI-assisted draft. It does not count as a student's contribution. Every later commit must reflect actual member review and changes from their own account. Exact branch, commit and PR guidance is in <font face='Courier'>docs/contributions.md</font>."),
+    P("Bemnet owns authentication and role tests. Amanuel Melkamu owns question bank editing and filtering. Alazar Zemene owns exam scheduling, autosave and deadlines. Alan Sultan owns grading and notification controls. Amanuael Kebede owns reports, PDF export and Python analysis. Each member owns a reviewable pull request and presentation segment."),
+    P("The project bootstrap commits do not count as a student's contribution. Every member commit must reflect actual review and changes from that person's own account. Exact branch, commit and PR guidance is in <font face='Courier'>docs/contributions.md</font>."),
     P("Remaining team actions before submission", "SubP12"),
-    bullets(["Add the five actual names, GitHub handles, repository link and Colab link.",
+    bullets(["Add final pull request links and GitHub Actions evidence.",
              "Have each member revise, test and commit their component; obtain peer review on pull requests.",
              "Capture one real GitHub Actions run and rehearse the 15-minute live demo."]),
     P("References and reuse citations", "SubP12"),

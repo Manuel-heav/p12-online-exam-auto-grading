@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import Header
 from fastapi import HTTPException
@@ -86,6 +86,17 @@ def test_report_scope_and_question_rate(monkeypatch, tmp_path):
     own = reports.summary(user={"id": 7, "role": "instructor"})
     assert own["attempts"] == 1
     assert own["questions"][0]["success_rate"] == 100.0
+    assert own["topics"][0]["success_rate"] == 100.0
+    assert own["score_bands"][-1]["count"] == 1
+    today = datetime.now(timezone.utc).date()
+    assert reports.summary(exam_id=1, from_date=today, to_date=today,
+                           user={"id": 7, "role": "instructor"})["attempts"] == 1
+    assert reports.summary(to_date=today-timedelta(days=1),
+                           user={"id": 7, "role": "instructor"})["attempts"] == 0
+    with pytest.raises(HTTPException) as error:
+        reports.summary(from_date=today, to_date=today-timedelta(days=1),
+                        user={"id": 7, "role": "instructor"})
+    assert error.value.status_code == 422
     assert len(reports.results(user={"id": 3, "role": "student"})) == 1
     assert reports.results(user={"id": 5, "role": "student"}) == []
 
@@ -146,6 +157,19 @@ def test_integrated_exam_flow(monkeypatch, tmp_path):
 
     for app in (bank.app, exam.app, reports.app, notifications.app):
         app.dependency_overrides.clear()
+
+
+def test_registration_rejects_malformed_accounts(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    with TestClient(auth.app) as client:
+        base = {"name": "Test Student", "email": "student@example.test", "password": "password123"}
+        assert client.post("/register", json={**base, "email": "not-an-email"}).status_code == 422
+        assert client.post("/register", json={**base, "name": "   "}).status_code == 422
+        assert client.post("/register", json={**base, "password": "a" * 129}).status_code == 422
+        created = client.post("/register", json={**base, "email": " STUDENT@EXAMPLE.TEST "})
+        assert created.status_code == 201
+        assert created.json()["email"] == "student@example.test"
+        assert created.json()["role"] == "student"
 
 
 def test_attempt_expiry_and_resume(monkeypatch, tmp_path):

@@ -1,0 +1,25 @@
+.report-filters{display:grid;grid-template-columns:minmax(180px,2fr) repeat(2,minmax(140px,1fr)) auto;align-items:end;gap:14px;margin-bottom:18px;padding:18px 20px}
+.report-filter{display:grid;gap:7px;min-width:0}
+.report-filter label{font-size:11px;font-weight:800;color:#718098}
+.report-filter select,.report-filter input{border:1px solid #dce1eb;border-radius:8px;background:#fff;color:var(--ink);padding:10px 11px;height:39px;width:100%;min-width:0;outline:none}
+.report-filter select:focus,.report-filter input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #e9ecff}
+.report-reset{height:39px;justify-content:center;white-space:nowrap}
+.report-metrics{margin-bottom:20px}
+.report-visual-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.viz-card{min-height:288px}
+.viz-heading{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:22px}
+.viz-heading h2{margin:5px 0 0}
+.viz-heading>.muted{font-size:11px}
+.distribution-row,.topic-row,.question-analysis-row{display:grid;grid-template-columns:78px 1fr 35px;gap:12px;align-items:center;margin:13px 0;font-size:12px}
+.distribution-row strong,.topic-row>strong,.question-analysis-row>strong{text-align:right}
+.viz-bar{height:9px;border-radius:99px;background:#edf0f6;overflow:hidden;min-width:30px}
+.viz-bar span{display:block;height:100%;background:linear-gradient(90deg,#6b80e9,#3d59db);border-radius:99px}
+.viz-bar span.low{background:linear-gradient(90deg,#e9a6a6,#d96b74)}
+.report-stat-note{font-size:11px;line-height:1.5;color:var(--muted);margin:24px 0 0}
+.topic-row{grid-template-columns:minmax(100px,1fr) 1fr 45px}
+.topic-label strong,.topic-label small,.question-analysis-row strong,.question-analysis-row small{display:block}
+.topic-label small,.question-analysis-row small{font-size:10px;color:var(--muted);margin-top:3px}
+.question-analysis-row{grid-template-columns:200px 1fr 50px;padding:6px 0;border-bottom:1px solid var(--line)}
+.question-analysis-row:last-child{border:0}
+@media(max-width:1050px){.report-filters{grid-template-columns:1fr 1fr}.report-reset{grid-column:2}}
+@media(max-width:720px){.report-visual-grid{grid-template-columns:1fr}.report-filters{grid-template-columns:1fr 1fr}.report-filter:first-child{grid-column:1 / -1}.report-reset{grid-column:auto}.question-analysis-row{grid-template-columns:125px 1fr 45px}}
