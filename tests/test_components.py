@@ -27,13 +27,41 @@ def test_passwords_and_tokens(monkeypatch, tmp_path):
 
 
 def test_grading_rules():
-    questions = [{"id": 1, "topic": "Interfaces", "correct_index": 1},
-                 {"id": 2, "topic": "Reuse", "correct_index": 0}]
+    questions = [{"id": 1, "topic": "Interfaces", "options": ["A", "B"], "correct_index": 1},
+                 {"id": 2, "topic": "Reuse", "options": ["A", "B"], "correct_index": 0}]
     result = grading.grade(questions, {"1": 1})
     assert result["score"] == 1
     assert result["total"] == 2
     assert result["percent"] == 50.0
     assert result["details"][1]["selected_index"] is None
+
+
+@pytest.mark.parametrize(("answers", "status", "score"), [
+    ({}, 200, 0),
+    ({"1": 1}, 200, 1),
+    ({"1": 0}, 200, 0),
+    ({"2": 0}, 422, None),
+    ({"1": -1}, 422, None),
+    ({"1": 2}, 422, None),
+    ({"1": True}, 422, None),
+    ({"1": "1"}, 422, None),
+    ({"1": 1.0}, 422, None),
+    ({"1": None}, 422, None),
+])
+def test_grading_submission_validates_answers(monkeypatch, answers, status, score):
+    question = {"id": 1, "topic": "Interfaces", "options": ["A", "B"], "correct_index": 1}
+    monkeypatch.setattr(grading, "service_call", lambda *_: [question])
+    monkeypatch.setenv("SERVICE_KEY", "test-service-key")
+    with TestClient(grading.app) as client:
+        response = client.post("/internal/grade", json={"question_ids": [1], "answers": answers},
+                               headers={"X-Service-Key": "test-service-key"})
+    assert response.status_code == status
+    if status == 200:
+        result = response.json()
+        assert result["score"] == score
+        assert result["total"] == 1
+        assert result["percent"] == 100.0 * score
+        assert result["details"][0]["selected_index"] == answers.get("1")
 
 
 def test_question_bank_validation_and_owner(monkeypatch, tmp_path):
@@ -101,7 +129,8 @@ def test_report_scope_and_question_rate(monkeypatch, tmp_path):
     assert reports.results(user={"id": 5, "role": "student"}) == []
 
 
-def test_integrated_exam_flow(monkeypatch, tmp_path):
+@pytest.mark.parametrize("lose_notification_response", [False, True], ids=["normal", "delivery-retry"])
+def test_integrated_exam_flow(monkeypatch, tmp_path, lose_notification_response):
     """Contract path: auth -> bank -> exam -> grading -> report + notification."""
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setenv("TOKEN_SECRET", "test-token-secret")
@@ -111,9 +140,11 @@ def test_integrated_exam_flow(monkeypatch, tmp_path):
         return auth.verify_endpoint(authorization)
 
     for app in (bank.app, exam.app, reports.app, notifications.app):
-        app.dependency_overrides[current_user] = verify_locally
+        monkeypatch.setitem(app.dependency_overrides, current_user, verify_locally)
 
     clients = {}
+    delivery_calls = []
+    notice_id = None
     from contextlib import ExitStack
     with ExitStack() as stack:
         for name, app in (("auth", auth.app), ("bank", bank.app), ("grading", grading.app),
@@ -121,10 +152,18 @@ def test_integrated_exam_flow(monkeypatch, tmp_path):
             clients[name] = stack.enter_context(TestClient(app))
 
         def local_call(service, path, method="GET", payload=None):
+            nonlocal notice_id
             response = clients[service].request(method, path, json=payload,
                                                   headers={"X-Service-Key": "test-service-key"})
             assert response.status_code < 400, (service, response.text)
-            return response.json()
+            body = response.json()
+            if service in {"grading", "reports", "notifications"}:
+                delivery_calls.append(service)
+            if service == "notifications" and notice_id is None:
+                notice_id = body["id"]
+                if lose_notification_response:
+                    raise HTTPException(503, "Notification response was lost")
+            return body
 
         monkeypatch.setattr(exam, "service_call", local_call)
         monkeypatch.setattr(grading, "service_call", local_call)
@@ -144,19 +183,34 @@ def test_integrated_exam_flow(monkeypatch, tmp_path):
         aid = attempt["attempt_id"]
         assert clients["exam"].put(f"/attempts/{aid}/answers", headers=student, json={"answers": {str(q["id"]): 1}}).status_code == 200
         result = clients["exam"].post(f"/attempts/{aid}/submit", headers=student)
+        if lose_notification_response:
+            assert result.status_code == 503
+            saved = clients["exam"].get(f"/attempts/{aid}", headers=student).json()
+            assert saved["submitted"] is True
+            assert saved["result"]["score"] == 1
+            assert delivery_calls == ["grading", "reports", "notifications"]
+            result = clients["exam"].post(f"/attempts/{aid}/submit", headers=student)
+            assert result.json() == saved["result"]
+            assert delivery_calls == ["grading", "reports", "notifications", "notifications"]
         assert result.status_code == 200, result.text
         assert result.json()["score"] == 1
         assert result.json()["passed"] is True
         assert clients["exam"].put(f"/attempts/{aid}/answers", headers=student, json={"answers": {}}).status_code == 409
         assert clients["reports"].get("/summary", headers=teacher).json()["pass_rate"] == 100
         assert len(clients["reports"].get("/results", headers=student).json()) == 1
-        assert len(clients["notifications"].get("/notifications", headers=student).json()) == 1
+        notices = clients["notifications"].get("/notifications", headers=student).json()
+        assert [notice["id"] for notice in notices] == [notice_id]
+        assert notices[0]["read"] == 0
+        read_path = f"/notifications/{notice_id}/read"
+        assert clients["notifications"].post(read_path, headers=teacher).json() == {"updated": False}
+        assert clients["notifications"].get("/notifications", headers=student).json()[0]["read"] == 0
+        assert clients["notifications"].post(read_path, headers=student).json() == {"updated": True}
+        assert clients["notifications"].get("/notifications", headers=student).json()[0]["read"] == 1
         assert clients["exam"].post(f"/attempts/{aid}/submit", headers=student).status_code == 200
-        assert len(clients["notifications"].get("/notifications", headers=student).json()) == 1
+        notices = clients["notifications"].get("/notifications", headers=student).json()
+        assert [notice["id"] for notice in notices] == [notice_id]
+        assert notices[0]["read"] == 1
         assert clients["reports"].get("/export.pdf", headers=teacher).content.startswith(b"%PDF")
-
-    for app in (bank.app, exam.app, reports.app, notifications.app):
-        app.dependency_overrides.clear()
 
 
 def test_registration_rejects_malformed_accounts(monkeypatch, tmp_path):

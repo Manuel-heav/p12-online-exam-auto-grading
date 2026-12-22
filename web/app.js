@@ -127,6 +127,62 @@ async function attemptPage() {
   tick();
 }
 async function reports(){return window.renderReportsPage({api,state,app,heading,esc,date,toast})}
-async function notifications(){let rows=await api('notifications','/notifications');app.innerHTML=`${heading('UPDATES','Notifications','Exam results and important updates appear here.')}<div class="card">${rows.map(n=>`<div class="notice"><strong>${esc(n.title)}</strong><small>${esc(n.message)} · ${date(n.created_at)}</small></div>`).join('')||'<div class="empty">No notifications yet.</div>'}</div>`}
+async function notifications() {
+  const token = state.token;
+  const isCurrentView = () => state.view === 'notifications' && state.token === token;
+  let rows;
+  try {
+    rows = await api('notifications', '/notifications');
+  } catch (error) {
+    if (isCurrentView()) throw error;
+    return;
+  }
+  if (!isCurrentView()) return;
+
+  let unread = rows.filter(notice => !notice.read).length;
+  const unreadLabel = () => `${unread} unread in this list`;
+  app.innerHTML = `${heading('UPDATES', 'Notifications',
+    '<span data-unread-count role="status"></span>')}
+    <div class="card">${rows.map(notice => `
+      <div class="notice">
+        <strong>${esc(notice.title)}</strong>
+        <small>${esc(notice.message)} · ${date(notice.created_at)}</small>
+        <div style="margin-top:8px">${notice.read
+          ? '<span class="pill">Read</span>'
+          : `<button type="button" class="secondary" style="min-height:44px" data-read="${notice.id}">Mark read</button>`}
+        </div>
+      </div>`).join('') || '<div class="empty">No notifications yet.</div>'}</div>`;
+
+  const count = app.querySelector('[data-unread-count]');
+  count.textContent = unreadLabel();
+  app.querySelectorAll('[data-read]').forEach(button => {
+    button.onclick = async () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      button.setAttribute('aria-disabled', 'true');
+      button.textContent = 'Marking…';
+      const isVisible = () => isCurrentView() && app.contains(button);
+      try {
+        const {updated} = await api('notifications', `/notifications/${button.dataset.read}/read`, {method:'POST'});
+        if (!isVisible()) return;
+        if (!updated) throw Error('This notification is no longer available.');
+
+        unread -= 1;
+        count.textContent = unreadLabel();
+        const read = document.createElement('span');
+        read.className = 'pill';
+        read.textContent = 'Read';
+        read.tabIndex = -1;
+        const restoreFocus = document.activeElement === button;
+        button.replaceWith(read);
+        if (restoreFocus) read.focus();
+      } catch (error) {
+        if (!isVisible()) return;
+        button.removeAttribute('aria-disabled');
+        button.textContent = 'Mark read';
+        toast(error.message);
+      }
+    };
+  });
+}
 document.getElementById('logout').onclick=()=>{clearSession();show('login')};
 show(state.user?'dashboard':'login');

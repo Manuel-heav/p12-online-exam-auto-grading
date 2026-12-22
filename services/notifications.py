@@ -14,6 +14,10 @@ class Notice(BaseModel):
     message: str = Field(min_length=1)
 
 
+class ReadStatus(BaseModel):
+    updated: bool = Field(description="Whether the notice belongs to the signed-in user and is now read.")
+
+
 @app.on_event("startup")
 def startup():
     with connect("notifications") as db:
@@ -39,7 +43,7 @@ def list_notifications(user=Depends(current_user)):
     return [dict(row) for row in rows]
 
 
-@app.post("/notifications/{notice_id}/read")
+@app.post("/notifications/{notice_id}/read", response_model=ReadStatus)
 def read_notification(notice_id: int, user=Depends(current_user)):
     with connect("notifications") as db:
         changed = db.execute("UPDATE notices SET read=1 WHERE id=? AND user_id=?", (notice_id, user["id"])).rowcount
