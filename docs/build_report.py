@@ -76,13 +76,18 @@ def cover(canvas, doc):
     centered("SWEG5107 · Group Project P12", 475.99, regular, 15)
     centered("Online Exam and Auto-Grading System", 420.74, bold, 23, navy, 0.23)
     centered("Question banks, timed exams and performance reports", 394.89, regular, 13, navy)
-    centered("Group Members", 319.69, bold, 17)
-    centered("Bemnet, Amanuel Melkamu, Alazar Zemene", 295.79, regular, 14)
-    centered("Alan Sultan and Amanuael Kebede", 275.79, regular, 14)
+    centered("Group Members", 334.69, bold, 17)
+    members = ("Bemnet", "Amanuel Melkamu", "Alazar Zemene", "Alan Sultan", "Amanuael Kebede")
+    rows = [f"{i}.  {name}" for i, name in enumerate(members, start=1)]
+    canvas.setFont(regular, 14)
+    left = center - max(canvas.stringWidth(row, regular, 14) for row in rows) / 2
+    for index, row in enumerate(rows):
+        canvas.drawString(left, 308.79 - 22 * index, row)
+
     canvas.setFont(regular, 12)
     canvas.setFillColor(ink)
-    canvas.drawRightString(A4[0] - 64.8, 219.69, "22 December 2026")
-    canvas.drawRightString(A4[0] - 64.8, 202.24, "Addis Ababa, Ethiopia")
+    canvas.drawRightString(A4[0] - 64.8, 164.69, "22 December 2026")
+    canvas.drawRightString(A4[0] - 64.8, 147.24, "Addis Ababa, Ethiopia")
     canvas.restoreState()
 
 
