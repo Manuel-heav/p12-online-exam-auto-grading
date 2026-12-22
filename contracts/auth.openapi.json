@@ -64,6 +64,9 @@
               }
             }
           },
+          "429": {
+            "description": "Too many failed sign-in attempts"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -122,6 +125,7 @@
         "properties": {
           "email": {
             "type": "string",
+            "maxLength": 254,
             "title": "Email"
           },
           "password": {
@@ -154,6 +158,7 @@
         "properties": {
           "email": {
             "type": "string",
+            "maxLength": 254,
             "title": "Email"
           },
           "password": {

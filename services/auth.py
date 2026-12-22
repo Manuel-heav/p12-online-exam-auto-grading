@@ -3,6 +3,7 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import secrets
@@ -15,9 +16,13 @@ from shared.core import connect
 
 app = FastAPI(title="P12 Authentication", version="1.0.0")
 
+LOGIN_ATTEMPT_LIMIT = 5
+LOGIN_WINDOW_SECONDS = 300
+UNKNOWN_USER_SALT = "00" * 16
+
 
 class Credentials(BaseModel):
-    email: str
+    email: str = Field(max_length=254)
     password: str = Field(min_length=8)
 
 
@@ -28,6 +33,7 @@ class Register(Credentials):
 def setup():
     with connect("auth") as db:
         db.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('student','instructor')))")
+        db.execute("CREATE TABLE IF NOT EXISTS login_attempts (id INTEGER PRIMARY KEY, email TEXT NOT NULL, attempted_at REAL NOT NULL)")
         email = os.getenv("DEMO_INSTRUCTOR_EMAIL", "instructor@example.test").lower()
         if not db.execute("SELECT 1 FROM users WHERE email=?", (email,)).fetchone():
             salt, digest = hash_password(os.getenv("DEMO_INSTRUCTOR_PASSWORD", "Teacher123!"))
@@ -94,12 +100,35 @@ def register(data: Register):
         return {"id": cursor.lastrowid, "email": email, "role": "student"}
 
 
-@app.post("/login")
-def login(data: Credentials):
+def reserve_login_attempt(email):
+    """Count this attempt before checking the password, or reject it with 429."""
+    now = time.time()
     with connect("auth") as db:
-        row = db.execute("SELECT * FROM users WHERE email=?", (data.email.strip().lower(),)).fetchone()
-    if not row or not hmac.compare_digest(hash_password(data.password, row["salt"])[1], row["password_hash"]):
+        # Take the write lock first so parallel requests cannot all pass the count.
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("DELETE FROM login_attempts WHERE attempted_at <= ?", (now - LOGIN_WINDOW_SECONDS,))
+        recent = db.execute("SELECT attempted_at FROM login_attempts WHERE email=? ORDER BY attempted_at",
+                            (email,)).fetchall()
+        if len(recent) < LOGIN_ATTEMPT_LIMIT:
+            db.execute("INSERT INTO login_attempts(email,attempted_at) VALUES(?,?)", (email, now))
+            return
+    wait = max(1, math.ceil(recent[0]["attempted_at"] + LOGIN_WINDOW_SECONDS - now))
+    raise HTTPException(429, f"Too many failed sign-in attempts. Try again in {wait} seconds.",
+                        headers={"Retry-After": str(wait)})
+
+
+@app.post("/login", responses={429: {"description": "Too many failed sign-in attempts"}})
+def login(data: Credentials):
+    email = data.email.strip().lower()
+    reserve_login_attempt(email)
+    with connect("auth") as db:
+        row = db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+    # Hash even for unknown emails so response time does not reveal who is registered.
+    digest = hash_password(data.password, row["salt"] if row else UNKNOWN_USER_SALT)[1]
+    if not row or not hmac.compare_digest(digest, row["password_hash"]):
         raise HTTPException(401, "Invalid credentials")
+    with connect("auth") as db:
+        db.execute("DELETE FROM login_attempts WHERE email=?", (email,))
     user = {"id": row["id"], "name": row["name"], "email": row["email"], "role": row["role"]}
     return {"access_token": sign({**user, "exp": int(time.time()) + 28800}), "user": user}
 
