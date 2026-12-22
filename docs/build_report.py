@@ -51,10 +51,11 @@ page([
     Spacer(1,10*mm),
     P("A six-component classroom system for creating objective questions, scheduling timed exams, autosaving student answers, grading submissions, sending result notifications, and analyzing performance."),
     Spacer(1,10*mm),
-    table(["Project brief", "Submission"], [["Team size: five students", "18 December 2026"], ["Version", "1.1 team review"], ["Data", "Synthetic and anonymised only"]], [83*mm,83*mm]),
+    table(["Project brief", "Details"], [["Assignment deadline", "18 December 2026"], ["Integration verified", "22 December 2026"], ["Team and data", "Five members, synthetic records"]], [83*mm,83*mm]),
     Spacer(1,11*mm),
-    P("Team: Bemnet; Amanuel Melkamu; Alazar Zemene; Alan Sultan; Amanuael Kebede. Repository: github.com/Manuel-heav/p12-online-exam-auto-grading. Executed synthetic notebook: colab.research.google.com/drive/1U27leDA53GC-xKcIcUxf5Wc0vemUztga.", "CaptionP12"),
-    P("AI assistance disclosure: OpenAI Codex helped draft code, tests, diagrams and this report. Each member must review, revise and explain their owned work, as required by the assignment.", "CaptionP12")
+    P("Bemnet, Amanuel Melkamu, Alazar Zemene, Alan Sultan and Amanuael Kebede", "CaptionP12"),
+    P('<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading" color="#304BC9">GitHub repository</link>  /  <link href="https://colab.research.google.com/drive/1U27leDA53GC-xKcIcUxf5Wc0vemUztga" color="#304BC9">Executed Colab notebook</link>', "CaptionP12"),
+    P("OpenAI Codex assisted with the implementation, tests, diagrams, integration and project documents. Each member is responsible for explaining their own contribution.", "CaptionP12")
 ])
 
 page(title(1,"Project scope and user flows") + [
@@ -62,7 +63,7 @@ page(title(1,"Project scope and user flows") + [
     P("Four required features", "SubP12"),
     bullets(["Question bank and exam creation: multiple-choice questions with topic and correct option; instructor ownership is checked before an exam is published.",
              "Timed exam with autosave: start and deadline are stored on the server; answers are saved to the exam service as choices change.",
-             "Automatic grading and notifications: the grading service fetches answer keys internally, scores the saved choices and triggers an in-app message.",
+             "Automatic grading and notifications: Grading checks the saved choices against internal answer keys. Exam sends the result to Notifications.",
              "Results and question-analysis report: role-scoped results, mean score, pass rate, per-question success rate and PDF export."]),
     P("Out of scope for this small technical project", "SubP12"),
     P("Essay marking, payment, proctoring, large-scale concurrency, e-mail/SMS, question randomisation and production identity verification are excluded. Payment is optional for P12, so no payment adapter is required."),
@@ -91,10 +92,10 @@ page(title(3,"Component responsibilities and interfaces") + [
     P("Every component has one primary responsibility, a provided HTTP interface and explicit required services. The six OpenAPI JSON files in <font color='#304BC9'>contracts/</font> are generated from the running FastAPI applications."),
     table(["Component", "Provided interface", "Required interface"], [
         ["Authentication", "POST /register, POST /login, GET /verify", "Auth SQLite store"],
-        ["Question Bank", "POST/GET /questions, POST /internal/questions", "Authentication /verify; Bank store"],
-        ["Exam Scheduler & Attempts", "POST/GET /exams; start, save, submit, resume attempt", "Auth, Bank, Grading, Reports, Notifications; Exam store"],
+        ["Question Bank", "Create, list, edit and archive questions. Resolve keys internally.", "Auth, Bank store and Exam for legacy question references"],
+        ["Exam Scheduler & Attempts", "Manage exams, start, save, resume and submit attempts. Check question use internally.", "Auth, Bank, Grading, Reports, Notifications; Exam store"],
         ["Auto-Grading", "POST /internal/grade", "Question Bank answer keys"],
-        ["Notifications", "POST /internal/notify, GET /notifications", "Authentication /verify; Notice store"],
+        ["Notifications", "Receive results, list notices and mark a notice as read", "Authentication /verify; Notice store"],
         ["Reports", "POST /internal/results, GET /results, GET /summary, GET /export.pdf", "Authentication /verify; Report store"]], [42*mm,66*mm,58*mm]),
     P("Contract example: grading", "SubP12"),
     P("Request: <font face='Courier'>question_ids: integer[]</font> and <font face='Courier'>answers: map&lt;question_id, option_index&gt;</font>. Response: score, total, percent and per-question details. Only internal callers with the shared service key can invoke grading. The student never supplies a score or the correct answer."),
@@ -111,7 +112,7 @@ page(title(4,"Architecture and UML component model") + [
     P("Composition and integration", "SubP12"),
     P("The web layer composes components hierarchically through Nginx. Starting, saving and submitting an exam follow a sequential workflow. The exam service mediates result creation and fans out to report and notification components. HTTP and OpenAPI form a direct synchronous integration pattern; service databases are not shared."),
     P("Interface invariants", "SubP12"),
-    bullets(["An instructor can include only their own existing questions in an exam.",
+    bullets(["Instructors can publish only their own active questions. Publication locks the prompt and answer key. Archiving preserves existing exams and excludes the question from new ones.",
              "An attempt belongs to one student and one exam; the database enforces uniqueness.",
              "The server sets the attempt deadline to the earlier of exam close and allowed duration.",
              "After submission, saved answers cannot be changed; the grade is computed from server-side keys.",
@@ -123,7 +124,7 @@ page(title(5,"API contracts and data design") + [
     P("FastAPI exports OpenAPI 3 contracts for each service. Request and response models specify types, bounds and HTTP status codes; the checked-in JSON files are generated by <font face='Courier'>contracts/generate.py</font>. This allows separate component teams to inspect the contract before changing an endpoint."),
     table(["Store", "Main tables", "Important constraints"], [
         ["Auth", "users", "Unique lowercased e-mail; salted PBKDF2 hash; role check"],
-        ["Bank", "questions", "Owner ID and valid correct option"],
+        ["Bank", "questions", "Owner, correct option, archive flag and publication lock"],
         ["Exam", "exams, attempts", "Unique exam/student attempt, UTC deadline, saved answer JSON"],
         ["Notifications", "notices", "User ID, created time and read flag"],
         ["Reports", "results, question_results", "One result per attempt, question outcome per row"]], [29*mm,40*mm,97*mm]),
@@ -140,7 +141,7 @@ page(title(6,"Common features, packaging and deployment") + [
     P("Notifications", "SubP12"),
     P("The in-app notification component receives a result event from Exam, stores an exam score message and exposes a user-scoped list. This component can be reused for reminders or announcements later."),
     P("Report management", "SubP12"),
-    P("The report component accepts result events, stores normalized question outcomes, filters results by optional exam ID, computes average score and pass rate, and exports a role-scoped PDF. It does not need direct access to the exam database."),
+    P("Reports stores question outcomes and computes average scores and pass rates. The dashboard and PDF use the same exam and UTC date filters. When a user changes the filters quickly, only the latest response can update the table or enable export."),
     P("Payment", "SubP12"),
     P("P12 marks exam fees as optional. This project has no fee feature, so a payment integration is not applicable. No real or sandbox money is involved."),
     P("Containers", "SubP12"),
@@ -150,23 +151,23 @@ page(title(6,"Common features, packaging and deployment") + [
 ])
 
 page(title(7,"Verification and test evidence") + [
-    P("The repository includes unit and integration tests. At report generation, the local test command <font face='Courier'>PYTHONPATH=. python3 -m pytest -q</font> passed 7 tests. The integrated test starts all six FastAPI applications in-process and exercises their real routes with a local transport adapter."),
+    P("All 26 Python tests and one JavaScript test passed on 22 December. The integration suite exercises the six FastAPI services in process. A separate Docker run verified HTTP routing through Nginx."),
     table(["Check", "Evidence / expected result"], [
         ["Authentication unit", "Duplicate registration rejected, wrong password rejected, tampered token rejected"],
         ["Grading unit", "One correct and one missing answer gives 1/2 and 50%"],
-        ["Bank unit", "Invalid correct option rejected; instructor ownership scopes listing"],
+        ["Question history", "Published questions reject edits. Archived items remain usable in existing attempts but cannot enter new exams."],
         ["Exam unit", "Naive schedule times and out-of-range answers rejected"],
         ["Notifications unit", "Repeated result event creates one in-app notice"],
-        ["Reports unit", "Student/instructor result scope and question success rate verified"],
+        ["Report filters", "Reversed response order preserves the latest selection, UTC dates and matching PDF."],
         ["Role boundary", "Student question creation returns 403"],
         ["Exam integration", "Instructor creates question/exam; student starts, saves and submits"],
         ["Answer-key safety", "Student attempt representation excludes correct_index"],
         ["Final state", "Resaving after submission returns 409"],
-        ["Outputs", "Report pass rate is 100% for test attempt, notification exists, PDF begins with %PDF"]], [43*mm,123*mm]),
+        ["Outputs", "The one-question test produced a 100% pass rate, one notification and a valid PDF."]], [43*mm,123*mm]),
     P("Continuous integration", "SubP12"),
-    P("GitHub Actions runs dependency installation, pytest, Compose validation and an exam-image Docker build on pushes and pull requests. The Reports pull request passed its CI checks during preparation. The team should capture the final successful run after all member pull requests merge."),
-    P("Manual demo test", "SubP12"),
-    P("The presenter should create a synthetic question, publish an exam, register a student, answer, refresh/resume, submit and inspect notifications and report export. The fifteen-minute sequence is in <font face='Courier'>docs/demo-checklist.md</font>.")
+    P('The <link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/actions/runs/50998826623" color="#304BC9">GitHub Actions run on merged commit 55b5242</link> passed the Python and JavaScript checks, validated Compose and built the Exam image.'),
+    P("Browser verification", "SubP12"),
+    P("In Chrome, an instructor edited a question and published an exam. A student saved an answer, reloaded, resumed, scored 1/1 and marked the notice as read. The instructor exported the matching result. The separate four-question demo in docs/demo/ has one pass and one fail.")
 ])
 
 page(title(8,"Synthetic data analysis and outputs") + [
@@ -183,19 +184,22 @@ page(title(8,"Synthetic data analysis and outputs") + [
     P("The application report computes analogous metrics from stored exam submissions. The synthetic notebook is kept separate to avoid mixing demonstration data with actual users. It also permits a presentation even before students have submitted a demo exam.")
 ])
 
-page(title(9,"Team ownership, schedule and references") + [
-    P("Bemnet owns authentication and role tests. Amanuel Melkamu owns question bank editing and filtering. Alazar Zemene owns exam scheduling, autosave and deadlines. Alan Sultan owns grading and notification controls. Amanuael Kebede owns reports, PDF export and Python analysis. Each member owns a reviewable pull request and presentation segment."),
-    P("The project bootstrap commits do not count as a student's contribution. Every member commit must reflect actual review and changes from that person's own account. Exact branch, commit and PR guidance is in <font face='Courier'>docs/contributions.md</font>."),
-    P("Remaining team actions before submission", "SubP12"),
-    bullets(["Add final pull request links and GitHub Actions evidence.",
-             "Have each member revise, test and commit their component; obtain peer review on pull requests.",
-             "Capture one real GitHub Actions run and rehearse the 15-minute live demo."]),
+page(title(9,"Team contributions and references") + [
+    P("All five pull requests merged into main on 22 December 2026. The links open each member’s changes and discussion. The commit IDs identify examples of their implementation and tests."),
+    table(["Member", "Contribution", "Pull request", "Commits"], [
+        ["Bemnet", "Authentication and registration", '<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/7" color="#304BC9">#7</link>', "8b21524, 2df10af"],
+        ["Amanuel Melkamu", "Question editing, filtering and archiving", '<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/9" color="#304BC9">#9</link>', "8c5e1b9, 2fefcfe"],
+        ["Alazar Zemene", "Attempt expiry, resume and autosave", '<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/8" color="#304BC9">#8</link>', "96433e8, ad52232"],
+        ["Alan Sultan", "Answer validation and notification controls", '<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/10" color="#304BC9">#10</link>', "0736162, d07d042"],
+        ["Amanuael Kebede", "Reports, PDF export and Python analysis", '<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/6" color="#304BC9">#6</link>', "419c884, feec76a, d218f33"]], [38*mm,68*mm,25*mm,35*mm]),
+    P("Integration and demo", "SubP12"),
+    P("Amanuael Kebede integrated the shared UI and tests, fixed the report filter race and protected published questions. The contribution record links each issue and pull request. The 15-minute demo follows docs/demo-checklist.md."),
     P("References and reuse citations", "SubP12"),
     P("Assignment brief: supplied SWEG5107 Group Project Assignment PDF, pages 1-3 and 11-13.", "SmallP12"),
     P("FastAPI: https://fastapi.tiangolo.com/features/ | Python sqlite3: https://docs.python.org/3/library/sqlite3.html | Docker Compose: https://docs.docker.com/compose/", "SmallP12"),
     P("GitHub Actions: https://docs.github.com/en/actions | Nginx: https://nginx.org/en/docs/ | ReportLab: https://docs.reportlab.com/", "SmallP12"),
     P("pandas: https://pandas.pydata.org/docs/ | NumPy: https://numpy.org/doc/ | OpenAI Codex: https://openai.com/codex/", "SmallP12"),
-    P("AI disclosure: OpenAI Codex was used to draft the initial implementation, tests, diagrams, documentation and presentation. The group must understand and revise it before submitting.", "SmallP12")
+    P("The project uses synthetic data throughout. The team can reproduce the analysis from the notebook and review the integrated code in the private GitHub repository.", "SmallP12")
 ])
 
 def footer(canvas, doc):

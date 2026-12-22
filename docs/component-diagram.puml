@@ -38,7 +38,9 @@ Exam - IExams
 Grade - IGrade
 Notice - INotify
 Report - IReports
-Exam ..> IQuestions : fetch keys internally
+Exam ..> IQuestions : publish and load questions
+Grade ..> IQuestions : fetch answer keys
+Bank ..> IExams : check legacy references
 Exam ..> IGrade : grade answers
 Exam ..> INotify : result event
 Exam ..> IReports : result event

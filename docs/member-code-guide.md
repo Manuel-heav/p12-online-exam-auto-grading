@@ -4,7 +4,7 @@
 **Deadline:** 18 December 2026
 **Repository:** [Manuel-heav/p12-online-exam-auto-grading](https://github.com/Manuel-heav/p12-online-exam-auto-grading)
 
-This is the handoff for the five named members. The code blocks for Bemnet, Amanuel Melkamu, Alazar and Alan are **proposed code in this document only**. They are not in the application yet. Each person should inspect the existing service, type the relevant code into their own branch, run the checks, make any needed corrections, and commit from their own GitHub identity. Do not claim the document commit as an implementation commit. Amanuael's report and analysis code is already implemented on his branch.
+> **Historical guide.** All five members’ changes merged on 22 December 2026. The examples and commands below describe the original handoff. Use the [contribution record](contributions.md) for the final commits and the [README](../README.md) to run the app. Reapplying these examples could overwrite fixes made during review.
 
 The starting application already supports registration, question creation, timed attempts, scoring, notifications and reports. The work below extends those functions. Unless a section says “replace”, keep the rest of the file intact. `web/app.js` has one function per line; use the function name to locate it.
 
