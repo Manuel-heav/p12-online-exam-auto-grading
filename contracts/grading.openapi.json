@@ -80,10 +80,12 @@
           },
           "answers": {
             "additionalProperties": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 0.0
             },
             "type": "object",
-            "title": "Answers"
+            "title": "Answers",
+            "description": "Question IDs mapped to zero-based option indexes. Omit unanswered questions."
           }
         },
         "type": "object",

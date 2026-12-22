@@ -9,6 +9,7 @@ __pycache__/
 data/
 node_modules/
 /node_modules
+.vercel/
 docs/.presentation-draft/
 docs/report-contact-sheet.png
 .codex-finalizer/
