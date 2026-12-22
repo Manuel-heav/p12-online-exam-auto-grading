@@ -23,6 +23,17 @@ class SaveAnswers(BaseModel):
     answers: dict[str, int]
 
 
+class AttemptView(BaseModel):
+    attempt_id: int
+    exam: dict
+    deadline_at: str = Field(description="The server-enforced deadline as an ISO 8601 timestamp.")
+    expired: bool = Field(description="Whether the server clock has reached the attempt deadline.")
+    answers: dict[str, int]
+    submitted: bool
+    result: dict | None
+    questions: list[dict]
+
+
 @app.on_event("startup")
 def startup():
     with connect("exam") as db:
@@ -89,7 +100,7 @@ def list_exams(user=Depends(current_user)):
     return [{**public_exam(exam_dict(row)), "question_count": len(json.loads(row["question_ids"]))} for row in rows]
 
 
-@app.post("/exams/{exam_id}/start")
+@app.post("/exams/{exam_id}/start", response_model=AttemptView)
 def start_exam(exam_id: int, user=Depends(current_user)):
     if user["role"] != "student":
         raise HTTPException(403, "Student role required")
@@ -120,12 +131,14 @@ def my_attempts(user=Depends(current_user)):
 def attempt_view(attempt, exam):
     questions = service_call("bank", "/internal/questions", "POST", exam["question_ids"])
     safe = [{key: q[key] for key in ("id", "prompt", "options", "topic")} for q in questions]
-    return {"attempt_id": attempt["id"], "exam": public_exam(exam), "deadline_at": attempt["deadline_at"],
+    expired = utc_now() >= datetime.fromisoformat(attempt["deadline_at"])
+    return {"attempt_id": attempt["id"], "exam": public_exam(exam),
+            "deadline_at": attempt["deadline_at"], "expired": expired,
             "answers": json.loads(attempt["answers"]), "submitted": bool(attempt["submitted_at"]),
             "result": json.loads(attempt["result"]) if attempt["result"] else None, "questions": safe}
 
 
-@app.get("/attempts/{attempt_id}")
+@app.get("/attempts/{attempt_id}", response_model=AttemptView)
 def fetch_attempt(attempt_id: int, user=Depends(current_user)):
     with connect("exam") as db:
         attempt = get_attempt(db, attempt_id, user)
@@ -145,6 +158,8 @@ def save_answers(attempt_id: int, data: SaveAnswers, user=Depends(current_user))
     with connect("exam") as db:
         attempt = get_attempt(db, attempt_id, user)
         exam = get_exam(db, attempt["exam_id"])
+        if user["role"] != "student":
+            raise HTTPException(403, "Student role required")
         if attempt["submitted_at"]:
             raise HTTPException(409, "Attempt already submitted")
         if utc_now() >= datetime.fromisoformat(attempt["deadline_at"]):

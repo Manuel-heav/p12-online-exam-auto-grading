@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import Header
 from fastapi import HTTPException
@@ -114,6 +114,17 @@ def test_report_scope_and_question_rate(monkeypatch, tmp_path):
     own = reports.summary(user={"id": 7, "role": "instructor"})
     assert own["attempts"] == 1
     assert own["questions"][0]["success_rate"] == 100.0
+    assert own["topics"][0]["success_rate"] == 100.0
+    assert own["score_bands"][-1]["count"] == 1
+    today = datetime.now(timezone.utc).date()
+    assert reports.summary(exam_id=1, from_date=today, to_date=today,
+                           user={"id": 7, "role": "instructor"})["attempts"] == 1
+    assert reports.summary(to_date=today-timedelta(days=1),
+                           user={"id": 7, "role": "instructor"})["attempts"] == 0
+    with pytest.raises(HTTPException) as error:
+        reports.summary(from_date=today, to_date=today-timedelta(days=1),
+                        user={"id": 7, "role": "instructor"})
+    assert error.value.status_code == 422
     assert len(reports.results(user={"id": 3, "role": "student"})) == 1
     assert reports.results(user={"id": 5, "role": "student"}) == []
 
@@ -200,3 +211,90 @@ def test_integrated_exam_flow(monkeypatch, tmp_path, lose_notification_response)
         assert [notice["id"] for notice in notices] == [notice_id]
         assert notices[0]["read"] == 1
         assert clients["reports"].get("/export.pdf", headers=teacher).content.startswith(b"%PDF")
+
+
+def test_registration_rejects_malformed_accounts(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    with TestClient(auth.app) as client:
+        base = {"name": "Test Student", "email": "student@example.test", "password": "password123"}
+        assert client.post("/register", json={**base, "email": "not-an-email"}).status_code == 422
+        assert client.post("/register", json={**base, "name": "   "}).status_code == 422
+        assert client.post("/register", json={**base, "password": "a" * 129}).status_code == 422
+        created = client.post("/register", json={**base, "email": " STUDENT@EXAMPLE.TEST "})
+        assert created.status_code == 201
+        assert created.json()["email"] == "student@example.test"
+        assert created.json()["role"] == "student"
+
+
+def test_attempt_expiry_and_resume(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    exam.startup()
+    now = datetime(2026, 12, 18, 12, tzinfo=timezone.utc)
+    opens_at = now + timedelta(minutes=1)
+    closes_at = now + timedelta(minutes=5)
+    monkeypatch.setattr(exam, "utc_now", lambda: now)
+    student = {"id": 3, "role": "student"}
+    other_student = {"id": 4, "role": "student"}
+    question = {"id": 10, "owner_id": 7, "prompt": "What is a component?",
+                "options": ["A", "B"], "topic": "Design", "correct_index": 1}
+    calls = []
+
+    def local_call(service, path, method, payload):
+        calls.append(service)
+        if service == "bank":
+            assert payload == [10]
+            return [question]
+        if service == "grading":
+            assert payload == {"question_ids": [10], "answers": {"10": 1}}
+            return grading.grade([question], payload["answers"])
+        assert service in {"reports", "notifications"}
+
+    monkeypatch.setattr(exam, "service_call", local_call)
+    schedule = exam.ExamCreate(title="Demo", question_ids=[10], starts_at=opens_at,
+                               ends_at=closes_at, duration_minutes=15)
+    exam_id = exam.create_exam(schedule, {"id": 7, "role": "instructor"})["id"]
+    with pytest.raises(HTTPException) as early:
+        exam.start_exam(exam_id, student)
+    assert early.value.status_code == 409
+
+    now = opens_at
+    attempt = exam.start_exam(exam_id, student)
+    attempt_id = attempt["attempt_id"]
+    assert attempt["expired"] is False
+    assert attempt["deadline_at"] == closes_at.isoformat()
+    assert "correct_index" not in attempt["questions"][0]
+    answers = exam.SaveAnswers(answers={"10": 1})
+    assert exam.save_answers(attempt_id, answers, student) == {
+        "saved": True, "saved_at": now.isoformat(),
+    }
+    resumed = exam.fetch_attempt(attempt_id, student)
+    assert resumed["answers"] == answers.answers
+    assert exam.start_exam(exam_id, student) == resumed
+
+    with pytest.raises(HTTPException) as wrong_role:
+        exam.save_answers(attempt_id, answers, {"id": student["id"], "role": "instructor"})
+    assert wrong_role.value.status_code == 403
+    for action in (exam.fetch_attempt, exam.submit_attempt):
+        with pytest.raises(HTTPException) as wrong_student:
+            action(attempt_id, other_student)
+        assert wrong_student.value.status_code == 404
+    with pytest.raises(HTTPException) as wrong_student_save:
+        exam.save_answers(attempt_id, answers, other_student)
+    assert wrong_student_save.value.status_code == 404
+
+    now = closes_at
+    expired = exam.fetch_attempt(attempt_id, student)
+    assert expired["expired"] is True
+    assert exam.start_exam(exam_id, student) == expired
+    with pytest.raises(HTTPException) as late_start:
+        exam.start_exam(exam_id, other_student)
+    assert late_start.value.status_code == 409
+    with pytest.raises(HTTPException) as late_save:
+        exam.save_answers(attempt_id, exam.SaveAnswers(answers={"10": 0}), student)
+    assert late_save.value.status_code == 409
+    result = exam.submit_attempt(attempt_id, student)
+    assert result["score"] == 1
+    assert exam.submit_attempt(attempt_id, student) == result
+    assert [service for service in calls if service != "bank"] == [
+        "grading", "reports", "notifications",
+    ]
