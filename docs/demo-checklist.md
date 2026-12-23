@@ -1,7 +1,7 @@
 # 15-minute presentation and live demo
 
-1. **0:00-1:00** — Problem, scope and four key features (Bemnet).
-2. **1:00-3:00** — Component diagram, provided and required interfaces (Bemnet and Amanuel Melkamu).
+1. **0:00-1:00** — Problem, scope and four key features (Beimnet Tadesse).
+2. **1:00-3:00** — Component diagram, provided and required interfaces (Beimnet Tadesse and Amanuel Melkamu).
 3. **3:00-5:00** — Sign in as instructor, create a question and schedule an exam (Amanuel Melkamu).
 4. **5:00-8:00** — Register a synthetic student, start the exam, select answers, refresh or resume, show the server timer and autosave (Alazar Zemene).
 5. **8:00-10:00** — Submit and explain the server-side grading and in-app notification (Alan Sultan).

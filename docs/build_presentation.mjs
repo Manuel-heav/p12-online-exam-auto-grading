@@ -98,9 +98,9 @@ function notes(s,cue,sources='Source: supplied SWEG5107 assignment PDF, pages 1-
 // 10 contributions
 {
  const s=base('Five contributors and their components','Six merged pull requests cover the exam process from sign-in to reporting',10);
- const rows=[['7, #11','Bemnet · Registration, roles and sign-in protection'],['9','Amanuel Melkamu · Question bank'],['8','Alazar Zemene · Exams and autosave'],['10','Alan Sultan · Grading and notifications'],['6','Amanuael Kebede · Reports and analysis']];
+ const rows=[['7, #11','Beimnet Tadesse · Registration, roles and sign-in protection'],['9','Amanuel Melkamu · Question bank'],['8','Alazar Zemene · Exams and autosave'],['10','Alan Sultan · Grading and notifications'],['6','Amanuael Kebede · Reports and analysis']];
  rows.forEach((r,i)=>{const y=210+i*77;rect(s,70,y,1138,61,i%2?C.white:C.soft,8);txt(s,(i===0?'PRs #':'PR #')+r[0],78,y+12,150,36,14,C.blue,true,'center');txt(s,r[1],249,y+12,935,36,19,C.navy,true)});
- notes(s,'The contribution record links all six pull requests. Bemnet’s second pull request limits failed sign-ins and keeps users signed in during temporary authentication outages.','Source: supplied assignment PDF page 13; docs/contributions.md.');
+ notes(s,'The contribution record links all six pull requests. Beimnet Tadesse’s second pull request limits failed sign-ins and keeps users signed in during temporary authentication outages.','Source: supplied assignment PDF page 13; docs/contributions.md.');
 }
 
 const candidate=path.join(OUT,'candidate.pptx');

@@ -77,7 +77,7 @@ def cover(canvas, doc):
     centered("Online Exam and Auto-Grading System", 420.74, bold, 23, navy, 0.23)
     centered("Question banks, timed exams and performance reports", 394.89, regular, 13, navy)
     centered("Group Members", 334.69, bold, 17)
-    members = ("Bemnet", "Amanuel Melkamu", "Alazar Zemene", "Alan Sultan", "Amanuael Kebede")
+    members = ("Beimnet Tadesse", "Amanuel Melkamu", "Alazar Zemene", "Alan Sultan", "Amanuael Kebede")
     rows = [f"{i}.  {name}" for i, name in enumerate(members, start=1)]
     canvas.setFont(regular, 14)
     left = center - max(canvas.stringWidth(row, regular, 14) for row in rows) / 2
@@ -224,7 +224,7 @@ page(title(8,"Synthetic data analysis and outputs") + [
 page(title(9,"Team contributions and references") + [
     P("The five members merged six pull requests into main on 22 December 2026. Each row links to the changes and lists selected commits."),
     table(["Member", "Contribution", "Pull request", "Commits"], [
-        ["Bemnet", "Registration, roles and sign-in protection", '<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/7" color="#304BC9">#7</link>, <link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/11" color="#304BC9">#11</link>', "ac1a13c, 1c745e3"],
+        ["Beimnet Tadesse", "Registration, roles and sign-in protection", '<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/7" color="#304BC9">#7</link>, <link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/11" color="#304BC9">#11</link>', "ac1a13c, 1c745e3"],
         ["Amanuel Melkamu", "Question editing, filtering and archiving", '<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/9" color="#304BC9">#9</link>', "8c5e1b9, 2fefcfe"],
         ["Alazar Zemene", "Attempt expiry, resume and autosave", '<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/8" color="#304BC9">#8</link>', "96433e8, ad52232"],
         ["Alan Sultan", "Answer validation and notification controls", '<link href="https://github.com/Manuel-heav/p12-online-exam-auto-grading/pull/10" color="#304BC9">#10</link>', "0736162, d07d042"],
